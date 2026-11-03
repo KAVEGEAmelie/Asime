@@ -50,3 +50,19 @@ lib/
   features/<écran>/         un dossier par fonctionnalité
 supabase/schema.sql         tables, index, sécurité (RLS), menu public
 ```
+
+## Documents (dossier `docs/`)
+
+- `Asime — Cahier des charges.pdf` : version 2, à jour avec l'appli (source : `docs/sources/cahier_des_charges.html`).
+- `Asime — Écrans de l'appli.pdf` : vrais écrans de l'appli (source : `docs/sources/ecrans.html`).
+- Les fichiers `App-Am — Cahier des charges.pdf` et `Asi — maquettes.pdf` sont les versions d'origine, gardées pour mémoire.
+
+Pour refaire les captures d'écran puis les PDF :
+
+```bash
+DOC=1 flutter test test/captures_doc_test.dart && cp build/doc/*.png docs/sources/ecrans/
+google-chrome --headless=new --allow-file-access-from-files --no-pdf-header-footer \
+  --print-to-pdf="docs/Asime — Écrans de l'appli.pdf" "file://$PWD/docs/sources/ecrans.html"
+google-chrome --headless=new --allow-file-access-from-files --no-pdf-header-footer \
+  --print-to-pdf="docs/Asime — Cahier des charges.pdf" "file://$PWD/docs/sources/cahier_des_charges.html"
+```

@@ -1,0 +1,65 @@
+/* Style commun aux documents Asime (imprimés en PDF par Chrome). */
+@font-face { font-family: Bricolage; src: url(../../assets/fonts/BricolageGrotesque-ExtraBold.ttf); font-weight: 800; }
+@font-face { font-family: Jakarta; src: url(../../assets/fonts/PlusJakartaSans-Medium.ttf); font-weight: 400 500; }
+@font-face { font-family: Jakarta; src: url(../../assets/fonts/PlusJakartaSans-Bold.ttf); font-weight: 700; }
+@font-face { font-family: Jakarta; src: url(../../assets/fonts/PlusJakartaSans-ExtraBold.ttf); font-weight: 800; }
+
+:root {
+  --bissap: #A3195B; --bissap-doux: #F6E3EC; --mangue: #F2A33A; --mangue-doux: #FDEBD0;
+  --feuille: #2E7D5B; --feuille-doux: #DDEFE6; --piment: #C2410C; --piment-doux: #FBE3D6;
+  --creme: #FFF8F0; --encre: #2A1B24; --gris: #6E5C66; --ligne: #EADFD6;
+}
+
+@page {
+  size: A4;
+  margin: 18mm 17mm 18mm 17mm;
+  @top-left { content: "Asime — Cahier des charges"; font: 500 8pt Jakarta; color: #9A8A92; }
+  @bottom-right { content: "Page " counter(page) " sur " counter(pages); font: 500 8pt Jakarta; color: #9A8A92; }
+}
+
+* { box-sizing: border-box; }
+body { font: 500 10.2pt/1.55 Jakarta, sans-serif; color: var(--encre); margin: 0; }
+h1, h2, h3 { font-family: Bricolage, sans-serif; font-weight: 800; color: var(--encre); line-height: 1.15; }
+h1 { font-size: 30pt; margin: 0 0 8pt; }
+h2 { font-size: 17pt; margin: 22pt 0 8pt; break-after: avoid; }
+h3 { font-size: 12.5pt; margin: 14pt 0 6pt; break-after: avoid; }
+h2 + p, h3 + p { margin-top: 0; }
+p { margin: 0 0 7pt; }
+strong { font-weight: 700; }
+ul { margin: 0 0 8pt; padding-left: 16pt; }
+li { margin: 2pt 0; }
+code { font: 500 8.8pt ui-monospace, monospace; background: #F4EEE8; padding: 1pt 3pt; border-radius: 3pt; }
+
+.meta { display: flex; gap: 8pt; align-items: center; margin-bottom: 16pt; }
+.puce { display: inline-block; background: var(--bissap-doux); color: var(--bissap); font-weight: 700;
+        font-size: 8.5pt; padding: 2pt 7pt; border-radius: 99pt; }
+.puce.mangue { background: var(--mangue-doux); color: #8A5300; }
+.puce.feuille { background: var(--feuille-doux); color: var(--feuille); }
+.puce.piment { background: var(--piment-doux); color: var(--piment); }
+
+table { width: 100%; border-collapse: collapse; margin: 6pt 0 12pt; font-size: 9.4pt; break-inside: auto; }
+tr { break-inside: avoid; }
+th { text-align: left; font-weight: 700; color: var(--gris); background: #F7F1EB; }
+th, td { border: 0.6pt solid var(--ligne); padding: 5pt 7pt; vertical-align: top; }
+td:first-child { font-weight: 700; }
+
+.encadre { border-radius: 10pt; padding: 10pt 13pt; margin: 8pt 0 12pt; break-inside: avoid; }
+.encadre.nouveau { background: var(--feuille-doux); border-left: 4pt solid var(--feuille); }
+.encadre.attention { background: var(--mangue-doux); border-left: 4pt solid var(--mangue); }
+.encadre.info { background: var(--bissap-doux); border-left: 4pt solid var(--bissap); }
+.encadre h3 { margin-top: 0; }
+.encadre ul:last-child, .encadre p:last-child { margin-bottom: 0; }
+
+.citation { background: #DCF8C6; border-radius: 10pt; padding: 9pt 12pt; margin: 6pt 0 10pt; font-size: 9.6pt; }
+.nv { color: var(--feuille); font-weight: 700; font-size: 8pt; }
+
+.planning { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6pt; margin: 8pt 0; break-inside: avoid; }
+.phase { border: 0.8pt solid var(--ligne); border-radius: 8pt; padding: 7pt; font-size: 8.4pt; }
+.phase b { display: block; font-size: 9.4pt; }
+.phase .sem { color: var(--gris); }
+.phase.fait { background: var(--feuille-doux); border-color: #A9D5BF; }
+.phase.encours { background: var(--mangue-doux); border-color: #F2C886; }
+
+.couverture { text-align: left; margin-bottom: 14pt; }
+.couverture img { width: 74pt; height: 74pt; border-radius: 16pt; margin-bottom: 10pt; }
+.saut { break-before: page; }

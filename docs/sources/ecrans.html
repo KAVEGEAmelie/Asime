@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Asime — Écrans de l'appli</title>
+<style>
+@font-face { font-family: Bricolage; src: url(../../assets/fonts/BricolageGrotesque-ExtraBold.ttf); font-weight: 800; }
+@font-face { font-family: Jakarta; src: url(../../assets/fonts/PlusJakartaSans-Medium.ttf); font-weight: 400 500; }
+@font-face { font-family: Jakarta; src: url(../../assets/fonts/PlusJakartaSans-Bold.ttf); font-weight: 700; }
+
+@page { size: 660pt 480pt; margin: 0; }
+* { box-sizing: border-box; margin: 0; }
+body { font: 500 9pt/1.4 Jakarta, sans-serif; color: #2A1B24; }
+.page { width: 660pt; height: 480pt; padding: 24pt 28pt; background: #FFF8F0; break-after: page; position: relative; overflow: hidden; }
+.page:last-child { break-after: auto; }
+h1, h2 { font-family: Bricolage, sans-serif; font-weight: 800; }
+h2 { font-size: 18pt; margin-bottom: 2pt; }
+.sous { color: #6E5C66; margin-bottom: 14pt; }
+.ligne { display: flex; gap: 22pt; justify-content: center; }
+.ecran { width: 158pt; text-align: center; }
+.ecran img { width: 158pt; height: 342pt; object-fit: cover; object-position: top; border-radius: 16pt;
+             border: 3pt solid #2A1B24; display: block; }
+.ecran b { display: block; margin-top: 7pt; font-size: 9.5pt; }
+.ecran span { color: #6E5C66; font-size: 8pt; }
+.pied { position: absolute; top: 14pt; right: 28pt; font-size: 7.5pt; color: #9A8A92; }
+
+/* Couverture */
+.couverture { background: linear-gradient(135deg, #8A043E, #730235); color: #FFF8F0; display: flex; gap: 30pt; align-items: center; }
+.couverture img.logo { width: 190pt; height: 190pt; border-radius: 40pt; }
+.couverture h1 { font-size: 34pt; color: #FFF8F0; }
+.couverture p { font-size: 11pt; opacity: .9; margin-top: 6pt; }
+.nuancier { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7pt; margin-top: 18pt; }
+.teinte { border-radius: 9pt; padding: 7pt 8pt; font-size: 8pt; font-weight: 700; }
+.teinte small { display: block; font-weight: 500; opacity: .85; }
+.polices { margin-top: 14pt; font-size: 9pt; opacity: .9; }
+</style>
+</head>
+<body>
+
+<section class="page couverture">
+  <img class="logo" src="../../assets/images/logo_asime.png" alt="Logo Asime">
+  <div>
+    <h1>Asime — Écrans de l'appli</h1>
+    <p>Ton business, rangé dans ton téléphone.</p>
+    <p style="font-size:9pt">Vrais écrans de l'appli au 3 novembre 2026, avec une boutique de démonstration (« Les Crêpes d'Afi »). Remplace « Asi — maquettes ».</p>
+    <div class="nuancier">
+      <div class="teinte" style="background:#A3195B">Bissap<small>#A3195B · principale</small></div>
+      <div class="teinte" style="background:#F2A33A;color:#2A1B24">Mangue<small>#F2A33A · accent</small></div>
+      <div class="teinte" style="background:#2E7D5B">Feuille<small>#2E7D5B · payé</small></div>
+      <div class="teinte" style="background:#C2410C">Piment<small>#C2410C · doit</small></div>
+      <div class="teinte" style="background:#FFF8F0;color:#2A1B24">Crème<small>#FFF8F0 · fond</small></div>
+      <div class="teinte" style="background:#2A1B24">Encre<small>#2A1B24 · texte</small></div>
+    </div>
+    <div class="polices">Titres : <b style="font-family:Bricolage">Bricolage Grotesque</b> · Texte : Plus Jakarta Sans</div>
+  </div>
+</section>
+
+<section class="page">
+  <h2>Premier lancement</h2>
+  <div class="sous">L'animation construit le logo, la présentation explique l'appli, puis la visite guidée montre chaque partie.</div>
+  <div class="ligne">
+    <div class="ecran"><img src="ecrans/01_ouverture.png"><b>Ouverture</b><span>Les lettres montent, la pièce tombe sur le « i »</span></div>
+    <div class="ecran"><img src="ecrans/02_bienvenue.png"><b>Bienvenue</b><span>3 écrans de présentation</span></div>
+    <div class="ecran"><img src="ecrans/04_visite.png"><b>Visite guidée</b><span>7 étapes, « Suivant » ou « Passer »</span></div>
+  </div>
+  <div class="pied">Asime — Écrans de l'appli · 1</div>
+</section>
+
+<section class="page">
+  <h2>Accueil et commandes</h2>
+  <div class="sous">Combien j'ai gagné, qui me doit, et ce qu'il faut préparer.</div>
+  <div class="ligne">
+    <div class="ecran"><img src="ecrans/03_accueil.png"><b>Accueil</b><span>Caisse du jour, semaine, « Elles te doivent »</span></div>
+    <div class="ecran"><img src="ecrans/05_commandes.png"><b>Commandes</b><span>En attente · Prêtes · Livrées, import du menu</span></div>
+    <div class="ecran"><img src="ecrans/06_detail_commande.png"><b>Détail d'une commande</b><span>Statut, paiement, récapitulatif WhatsApp</span></div>
+  </div>
+  <div class="pied">Asime — Écrans de l'appli · 2</div>
+</section>
+
+<section class="page">
+  <h2>Enregistrer une commande, gérer le catalogue</h2>
+  <div class="sous">Une commande en moins de 30 secondes ; les produits avec photo et prix.</div>
+  <div class="ligne">
+    <div class="ecran"><img src="ecrans/07_nouvelle_commande.png"><b>Nouvelle commande</b><span>Cliente, articles, remise, paiement, note</span></div>
+    <div class="ecran"><img src="ecrans/08_catalogue.png"><b>Catalogue</b><span>Lien du menu, catégories, disponible / épuisé</span></div>
+    <div class="ecran"><img src="ecrans/09_nouveau_produit.png"><b>Nouveau produit</b><span>Photo recadrée, nom, prix, catégorie</span></div>
+  </div>
+  <div class="pied">Asime — Écrans de l'appli · 3</div>
+</section>
+
+<section class="page">
+  <h2>Partager son menu</h2>
+  <div class="sous">Le lien à envoyer, l'image pour le statut WhatsApp, le code QR.</div>
+  <div class="ligne">
+    <div class="ecran"><img src="ecrans/10_partager.png"><b>Partager mon menu</b><span>WhatsApp, statut, lien, code QR</span></div>
+    <div class="ecran"><img src="ecrans/11_image_statut.png"><b>Image de statut</b><span>Format statut, prête à publier</span></div>
+    <div class="ecran"><img src="ecrans/14_encaisser.png"><b>Encaisser</b><span>Montant, Cash · Mixx · Moov · Virement</span></div>
+  </div>
+  <div class="pied">Asime — Écrans de l'appli · 4</div>
+</section>
+
+<section class="page">
+  <h2>Clientes et relances</h2>
+  <div class="sous">Le carnet de la boutique : qui achète, qui doit, et la relance en un toucher.</div>
+  <div class="ligne">
+    <div class="ecran"><img src="ecrans/12_clientes.png"><b>Mes clientes</b><span>Reste à encaisser, filtres, soldes</span></div>
+    <div class="ecran"><img src="ecrans/13_fiche_cliente.png"><b>Fiche cliente</b><span>Solde, actions, historique</span></div>
+    <div class="ecran"><img src="ecrans/15_relances.png"><b>Relancer</b><span>Un message WhatsApp prérempli par cliente</span></div>
+  </div>
+  <div class="pied">Asime — Écrans de l'appli · 5</div>
+</section>
+
+<section class="page">
+  <h2>Profil et avis</h2>
+  <div class="sous">Les réglages de la boutique, la sécurité, l'abonnement, et la parole aux vendeuses.</div>
+  <div class="ligne">
+    <div class="ecran"><img src="ecrans/16_profil.png"><b>Profil</b><span>Boutique, paiement, compte, abonnement, aide</span></div>
+    <div class="ecran"><img src="ecrans/17_avis.png"><b>Donner mon avis</b><span>Idée, problème, note, recontact</span></div>
+  </div>
+  <div class="pied">Asime — Écrans de l'appli · 6</div>
+</section>
+
+</body>
+</html>

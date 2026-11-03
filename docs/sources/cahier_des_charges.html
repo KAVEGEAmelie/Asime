@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Asime — Cahier des charges</title>
+<link rel="stylesheet" href="cahier.css">
+</head>
+<body>
+
+<div class="couverture">
+  <img src="../../assets/images/logo_asime.png" alt="Logo Asime">
+  <h1>Asime — Cahier des charges</h1>
+  <div class="meta"><span class="puce">Version 2 · 3 novembre 2026</span> <span>@Amélie</span></div>
+</div>
+
+<div class="encadre info">
+  <h3>Ce qui a changé depuis la version 1 (28 octobre)</h3>
+  <ul>
+    <li><strong>Nouveau nom : Asime</strong> (« au marché », d'après l'éwé). L'appli s'est appelée App-Am, puis Asi. Lien du menu : <code>asime.tg/ta-boutique</code>, identifiant des stores : <code>tg.asime.app</code>.</li>
+    <li><strong>Ajouts demandés pendant le développement</strong> : choix « Autre » dans « Ce que je vends », prénom de la vendeuse, visite guidée au premier lancement, page « Donner mon avis », lien du menu qui suit le nom de la boutique, anciens liens qui redirigent.</li>
+    <li>Les passages ajoutés ou modifiés sont marqués <span class="nv">● NOUVEAU</span> ou <span class="nv">● MODIFIÉ</span>. L'état d'avancement est en section 16.</li>
+  </ul>
+</div>
+
+<h2>1. Présentation du projet</h2>
+<p>Asime est une application mobile (Android et iOS) qui permet aux petites entrepreneuses de gérer leur catalogue, leurs commandes, leurs clientes et leurs paiements depuis leur téléphone, et de partager leur menu en un lien WhatsApp.</p>
+<p><strong>Problème.</strong> Aujourd'hui, la plupart des vendeuses travaillent avec WhatsApp, un cahier ou leur mémoire. Elles oublient des commandes, ne savent pas qui leur doit de l'argent, refont leur menu sur Canva à chaque fois et ne connaissent pas leur bénéfice réel.</p>
+<p><strong>Objectif de la V1.</strong> Remplacer le cahier par une appli simple qui répond chaque jour à trois questions : qu'est-ce que je dois préparer, combien j'ai gagné, et qui me doit de l'argent.</p>
+<p><strong>Cible.</strong> Vendeuses de Lomé et du Togo : nourriture préparée, boissons, cosmétiques, bijoux, mode, revente, services à domicile. Elles travaillent seules ou avec une aide, vendent à domicile, sur un stand ou en livraison, et reçoivent leurs commandes surtout par WhatsApp.</p>
+<p><strong>Principes de conception.</strong></p>
+<ul>
+  <li>Simple : chaque action courante se fait en 3 touches maximum.</li>
+  <li>Rapide et légère : moins de 15 Mo, ouverture en moins de 2 secondes sur un téléphone d'entrée de gamme.</li>
+  <li>Utilisable sans internet : tout fonctionne hors ligne, la synchronisation se fait au retour du réseau.</li>
+  <li>Locale : montants en FCFA, paiements Mixx by Yas et Moov Money, partage par WhatsApp, interface en français.</li>
+</ul>
+<p><strong>Identité.</strong> Logo « asime » en lettres crème sur fond bissap, la pièce dorée formant le point du « i ». Couleurs : bissap <code>#A3195B</code>, mangue <code>#F2A33A</code>, feuille <code>#2E7D5B</code>, piment <code>#C2410C</code>, crème <code>#FFF8F0</code>, encre <code>#2A1B24</code>. Polices : Bricolage Grotesque (titres) et Plus Jakarta Sans (texte). Phrase d'accroche : « Ton business, rangé dans ton téléphone. »</p>
+
+<h2>2. Utilisatrices et périmètre</h2>
+<p>La V1 sert deux types de personnes : la vendeuse, qui utilise l'appli, et sa cliente, qui ne voit que le menu public dans son navigateur.</p>
+<table>
+  <tr><th>Utilisatrice</th><th>Ce qu'elle utilise</th><th>Connexion</th></tr>
+  <tr><td>Vendeuse (propriétaire de la boutique)</td><td>L'appli mobile complète</td><td>Numéro de téléphone + code SMS, puis code PIN</td></tr>
+  <tr><td>Cliente de la vendeuse</td><td>Le menu public (page web)</td><td>Aucune</td></tr>
+  <tr><td>Administratrice Asime (toi)</td><td>Le tableau de bord Supabase (dont les avis des vendeuses)</td><td>Compte Supabase</td></tr>
+</table>
+<p><strong>Inclus dans la V1.</strong></p>
+<ul>
+  <li>Inscription, connexion, création de la boutique et visite guidée.</li>
+  <li>Accueil : caisse du jour, graphique de la semaine, dettes à relancer.</li>
+  <li>Commandes : création, suivi des statuts, paiement, import des paniers du menu.</li>
+  <li>Catalogue : produits avec photo, prix, catégorie et disponibilité ; image de statut et code QR.</li>
+  <li>Clientes : carnet, historique, solde, relance par WhatsApp.</li>
+  <li>Menu public partageable avec commande par WhatsApp.</li>
+  <li>Profil, paramètres, avis des vendeuses et abonnement.</li>
+  <li>Fonctionnement hors ligne.</li>
+</ul>
+<p><strong>Hors périmètre de la V1 (pour plus tard).</strong></p>
+<ul>
+  <li>Plusieurs employées sur une même boutique (rôle « aide »).</li>
+  <li>Gestion du stock et des matières premières.</li>
+  <li>Paiement en ligne par la cliente directement dans le menu.</li>
+  <li>Diffusion automatique via l'API WhatsApp Business.</li>
+  <li>Calcul de la rentabilité par produit (coût de revient).</li>
+  <li>Version tablette ou ordinateur, autres langues (éwé, kabiyè).</li>
+</ul>
+
+<h2>3. Navigation générale et éléments communs</h2>
+<p>L'appli s'organise autour de 4 onglets, accessibles en permanence par une barre de navigation flottante en bas de l'écran.</p>
+<table>
+  <tr><th>Onglet</th><th>Icône</th><th>Rôle</th></tr>
+  <tr><td>Accueil</td><td>Maison</td><td>Vue de la journée : caisse, dettes, actions rapides</td></tr>
+  <tr><td>Commandes</td><td>Ticket</td><td>Commandes du jour et leur suivi</td></tr>
+  <tr><td>Catalogue</td><td>Grille</td><td>Produits et lien de menu</td></tr>
+  <tr><td>Clientes</td><td>Personnes</td><td>Carnet de clientes et paiements</td></tr>
+</table>
+<p><strong>Barre de navigation.</strong></p>
+<ul>
+  <li>Toucher un onglet ouvre son écran. L'onglet actif est en couleur bissap avec texte blanc.</li>
+  <li>Toucher l'onglet déjà actif ramène en haut de l'écran.</li>
+  <li>Chaque onglet garde sa position : revenir sur un onglet ne recharge pas la page.</li>
+  <li>Le bouton retour d'Android ferme d'abord une fenêtre ouverte, puis revient à l'Accueil, puis quitte l'appli.</li>
+  <li><span class="nv">● MODIFIÉ</span> Les fenêtres qui s'ouvrent du bas de l'écran passent au-dessus de la barre d'onglets et prennent la hauteur de leur contenu (elles défilent si l'écran est petit).</li>
+</ul>
+<p><strong>Éléments communs à tous les écrans.</strong></p>
+<table>
+  <tr><th>Élément</th><th>Comportement</th></tr>
+  <tr><td>Bandeau hors ligne</td><td>S'affiche en haut quand il n'y a pas de réseau : « Hors ligne · tes données sont enregistrées sur le téléphone ». Disparaît au retour du réseau.</td></tr>
+  <tr><td>Indicateur de synchronisation</td><td>Petite icône qui tourne pendant l'envoi des changements.</td></tr>
+  <tr><td>Message de confirmation</td><td>Bandeau bref en bas après une action (« Commande enregistrée »), avec « Annuler » pendant 5 secondes quand l'action est une suppression.</td></tr>
+  <tr><td>Tirer vers le bas</td><td>Sur les listes : force la synchronisation.</td></tr>
+  <tr><td>Fenêtre de confirmation</td><td>Demandée avant toute suppression définitive.</td></tr>
+  <tr><td>État vide</td><td>Chaque liste vide affiche une phrase et un bouton d'action (ex. « Aucun produit · Ajouter mon premier produit »).</td></tr>
+  <tr><td>Champs de montant</td><td>Clavier numérique, séparateur de milliers automatique (1 500), suffixe « F ». <span class="nv">● MODIFIÉ</span> Un montant ne se coupe jamais en fin de ligne.</td></tr>
+  <tr><td>Champs de téléphone</td><td>Indicatif +228 par défaut, modifiable. <span class="nv">● MODIFIÉ</span> Affichage espacé : +228 90 12 34 56.</td></tr>
+</table>
+
+<h2>4. Inscription, connexion et création de la boutique</h2>
+<p>Une nouvelle vendeuse doit pouvoir créer son compte et sa boutique en moins de 3 minutes, sans e-mail ni mot de passe.</p>
+<h3>Ouverture de l'appli <span class="nv">● NOUVEAU</span></h3>
+<p>À chaque lancement, une courte animation (2 secondes) construit le logo : les ondes se propagent, les lettres « a s i m e » montent une à une, puis la pièce tombe en tournant et devient le point du « i », avec une petite vibration. La phrase « Ton business, rangé dans ton téléphone. » apparaît dessous. L'animation est sautée si le téléphone demande de réduire les animations.</p>
+<h3>Écran 4.1 — Bienvenue (premier lancement uniquement)</h3>
+<table>
+  <tr><th>Élément</th><th>Action</th><th>Résultat</th></tr>
+  <tr><td>3 écrans de présentation</td><td>Glisser vers la gauche</td><td>Présente : catalogue + lien WhatsApp, commandes, qui me doit.</td></tr>
+  <tr><td>Bouton « Commencer »</td><td>Toucher</td><td>Ouvre l'écran 4.2.</td></tr>
+  <tr><td>Lien « J'ai déjà un compte »</td><td>Toucher</td><td>Ouvre l'écran 4.2 (même parcours).</td></tr>
+</table>
+<h3>Écran 4.2 — Numéro de téléphone</h3>
+<table>
+  <tr><th>Élément</th><th>Action</th><th>Résultat</th></tr>
+  <tr><td>Champ « Ton numéro »</td><td>Saisir</td><td>Indicatif +228 pré-rempli. 8 chiffres attendus pour le Togo.</td></tr>
+  <tr><td>Bouton « Recevoir mon code »</td><td>Toucher</td><td>Envoie un code SMS à 6 chiffres. Grisé tant que le numéro est incomplet.</td></tr>
+  <tr><td>Case « J'accepte les conditions »</td><td>Cocher</td><td>Obligatoire. Le lien ouvre les conditions d'utilisation et la politique de confidentialité.</td></tr>
+</table>
+<h3>Écran 4.3 — Code SMS</h3>
+<table>
+  <tr><th>Élément</th><th>Action</th><th>Résultat</th></tr>
+  <tr><td>6 cases de code</td><td>Saisir</td><td>Remplissage automatique si le téléphone lit le SMS. Validation automatique au 6e chiffre.</td></tr>
+  <tr><td>Lien « Renvoyer le code »</td><td>Toucher</td><td>Actif après 60 secondes. 3 envois maximum par heure.</td></tr>
+  <tr><td>Lien « Changer de numéro »</td><td>Toucher</td><td>Retour à l'écran 4.2.</td></tr>
+  <tr><td>Code faux</td><td>—</td><td>Message « Code incorrect ». Après 5 erreurs, blocage 15 minutes.</td></tr>
+</table>
+<p>Si le numéro a déjà une boutique, l'appli passe directement à l'écran 4.5 (PIN) puis à l'Accueil, et les données reviennent du serveur.</p>
+<h3>Écran 4.4 — Créer ma boutique (nouveau compte uniquement)</h3>
+<table>
+  <tr><th>Champ</th><th>Obligatoire</th><th>Règle</th></tr>
+  <tr><td>Nom de la boutique</td><td>Oui</td><td>2 à 60 caractères.</td></tr>
+  <tr><td>Lien du menu</td><td>Oui</td><td>Proposé à partir du nom (ex. « crepes-afi »), sans accents ni petits mots (le, de, du…). Lettres minuscules, chiffres et tirets, 3 à 40 caractères. Vérifié en direct : « Disponible » ou « Déjà pris ».</td></tr>
+  <tr><td>Ce que je vends</td><td>Oui</td><td>Liste : nourriture, boissons, cosmétique, bijoux, mode, revente, savons et bien-être, services. <span class="nv">● NOUVEAU</span> Choix « Autre » avec un texte libre (2 à 40 caractères) quand l'activité n'est pas dans la liste. Sert à choisir l'illustration par défaut des produits.</td></tr>
+  <tr><td>Ton prénom <span class="nv">● NOUVEAU</span></td><td>Non</td><td>Utilisé dans « Bonjour, [prénom] » à l'Accueil. 1 à 40 caractères.</td></tr>
+  <tr><td>Numéro WhatsApp de la boutique</td><td>Oui</td><td>Pré-rempli avec le numéro de connexion, modifiable. Reçoit les commandes du menu.</td></tr>
+  <tr><td>Ville et quartiers livrés</td><td>Non</td><td>Texte libre (ex. « Lomé · Bè, Tokoin »).</td></tr>
+  <tr><td>Horaires</td><td>Non</td><td>Texte libre (ex. « Ouvert jusqu'à 20h »).</td></tr>
+</table>
+<p>Bouton « Créer ma boutique » : enregistre la boutique, crée l'essai gratuit de 30 jours et ouvre l'écran 4.5.</p>
+<h3>Écran 4.5 — Code PIN</h3>
+<ul>
+  <li>Première fois : saisir un code à 4 chiffres, puis le confirmer.</li>
+  <li>Ensuite : demandé à chaque ouverture de l'appli et après 5 minutes en arrière-plan.</li>
+  <li>Empreinte digitale ou Face ID proposés en option si le téléphone les gère.</li>
+  <li>« Code oublié » : renvoie au code SMS (écran 4.3), puis création d'un nouveau PIN.</li>
+  <li>5 erreurs de PIN : retour obligatoire au code SMS, même si l'appli est fermée et rouverte.</li>
+</ul>
+<h3>4.6 Visite guidée <span class="nv">● NOUVEAU</span></h3>
+<p>À la toute première arrivée sur l'Accueil, une visite guidée montre l'appli en une minute. L'écran s'assombrit, seule la partie expliquée reste éclairée (entourée de mangue), et une bulle l'explique.</p>
+<table>
+  <tr><th>Étape</th><th>Partie éclairée</th><th>Texte</th></tr>
+  <tr><td>1</td><td>Aucune (bulle au centre, logo)</td><td>« Bienvenue sur Asime ! Je te montre l'appli en une minute. »</td></tr>
+  <tr><td>2</td><td>Carte « Caisse du jour »</td><td>L'argent encaissé aujourd'hui et la semaine.</td></tr>
+  <tr><td>3</td><td>Actions rapides</td><td>Commande, Partager, Encaisser en un toucher.</td></tr>
+  <tr><td>4</td><td>Onglet Commandes</td><td>Le suivi en attente → prête → livrée, et le glissement de carte.</td></tr>
+  <tr><td>5</td><td>Onglet Catalogue</td><td>Produits avec photo et partage du menu.</td></tr>
+  <tr><td>6</td><td>Onglet Clientes</td><td>Qui doit de l'argent, relance WhatsApp.</td></tr>
+  <tr><td>7</td><td>Logo de la boutique (profil)</td><td>Réglages ; le guide peut être revu ici.</td></tr>
+</table>
+<p>Boutons « Suivant », « Passer », flèche « Précédent » ; toucher l'écran assombri passe aussi à la suite ; dernière étape : « C'est parti ! ». La visite ne se lance qu'une fois ; elle se revoit depuis Profil &gt; Aide &gt; « Revoir le guide de l'appli ».</p>
+
+<h2>5. Écran Accueil</h2>
+<p>L'Accueil répond en un coup d'œil à « combien j'ai gagné aujourd'hui » et « qui dois-je relancer ». C'est l'écran qui s'ouvre au lancement.</p>
+<h3>5.1 En-tête</h3>
+<table>
+  <tr><th>Élément</th><th>Action</th><th>Résultat</th></tr>
+  <tr><td>Date du jour</td><td>—</td><td>Ex. « Mercredi 28 octobre ».</td></tr>
+  <tr><td>« Bonjour, [prénom] »</td><td>—</td><td>Prénom tiré du profil (« Bonjour » seul s'il n'est pas renseigné).</td></tr>
+  <tr><td>Logo de la boutique (initiale si pas de logo)</td><td>Toucher</td><td>Ouvre Profil et paramètres (section 10).</td></tr>
+  <tr><td>Cloche de notifications</td><td>Toucher</td><td>Ouvre la liste des notifications. Un point orange signale des notifications non lues.</td></tr>
+</table>
+<h3>5.2 Carte « Caisse du jour »</h3>
+<table>
+  <tr><th>Élément</th><th>Règle</th></tr>
+  <tr><td>Montant principal</td><td>Somme des paiements reçus aujourd'hui (section 11), en grand ; il garde toute la largeur de la carte.</td></tr>
+  <tr><td>Pastille « +18 % vs hier »</td><td>Évolution par rapport à la même heure hier. Masquée s'il n'y a pas eu de vente hier. Rouge si en baisse. <span class="nv">● MODIFIÉ</span> Placée en haut à droite de la carte ; au-delà du triple, elle s'écrit « ×16 vs hier ».</td></tr>
+  <tr><td>Ligne « 12 ventes · 4 à encaisser »</td><td>Nombre de commandes du jour (hors annulées) et nombre de commandes non soldées.</td></tr>
+  <tr><td>Graphique 7 jours</td><td>Une barre par jour, aujourd'hui en mangue. Toucher une barre affiche le montant du jour.</td></tr>
+  <tr><td>Toucher la carte</td><td>Ouvre le détail de la caisse : liste des paiements du jour par moyen (cash, Mixx, Moov, virement).</td></tr>
+</table>
+<h3>5.3 Actions rapides</h3>
+<table>
+  <tr><th>Bouton</th><th>Action</th></tr>
+  <tr><td>Commande</td><td>Ouvre directement « Nouvelle commande » (section 6.3).</td></tr>
+  <tr><td>Partager</td><td>Ouvre le partage du lien de menu (section 7.4).</td></tr>
+  <tr><td>Encaisser</td><td>Ouvre « Enregistrer un paiement » (section 8.4) : choisir la cliente, le montant, le moyen.</td></tr>
+</table>
+<h3>5.4 Bloc « Elles te doivent »</h3>
+<table>
+  <tr><th>Élément</th><th>Action</th><th>Résultat</th></tr>
+  <tr><td>Liste</td><td>—</td><td>Les 3 clientes avec le plus gros solde dû, la plus ancienne dette en premier à montant égal. Sous-titre : « depuis lundi · 2 relances ». Un nom long tient sur une ligne.</td></tr>
+  <tr><td>Ligne d'une cliente</td><td>Toucher</td><td>Ouvre sa fiche (section 8.3).</td></tr>
+  <tr><td>Bouton WhatsApp vert</td><td>Toucher</td><td>Ouvre WhatsApp avec un message de relance pré-rempli (section 8.5) et compte une relance.</td></tr>
+  <tr><td>« Tout voir »</td><td>Toucher</td><td>Ouvre Clientes avec le filtre « Me doivent ».</td></tr>
+  <tr><td>État vide</td><td>—</td><td>« Personne ne te doit d'argent » avec une icône de validation.</td></tr>
+</table>
+<h3>5.5 Nouvelle boutique</h3>
+<p><span class="nv">● MODIFIÉ</span> Tant que la boutique n'a pas encore de produit <em>ou</em> pas encore de commande, l'Accueil remplace la caisse par la carte « Bienvenue sur Asime ! · 0 sur 3 pour bien démarrer » :</p>
+<ul>
+  <li>Ajouter mon premier produit</li>
+  <li>Partager mon menu sur WhatsApp</li>
+  <li>Enregistrer ma première commande</li>
+</ul>
+<p>Chaque ligne ouvre l'action correspondante et se coche toute seule une fois faite.</p>
+
+<h2>6. Écran Commandes</h2>
+<p>L'écran Commandes montre ce qu'il faut préparer, ce qui est prêt et ce qui est livré aujourd'hui, et permet d'enregistrer une commande en moins de 30 secondes.</p>
+<h3>6.1 Liste des commandes</h3>
+<table>
+  <tr><th>Élément</th><th>Action</th><th>Résultat</th></tr>
+  <tr><td>Titre + date</td><td>Toucher la date</td><td>Choisir un autre jour (calendrier). Par défaut : aujourd'hui. « Revenir à aujourd'hui » s'affiche sur un autre jour.</td></tr>
+  <tr><td>Pastille « 3 900 F à encaisser »</td><td>Toucher</td><td>Filtre les commandes non soldées. <span class="nv">● MODIFIÉ</span> Placée sous le titre.</td></tr>
+  <tr><td>Bouton « Importer une commande du menu » <span class="nv">● NOUVEAU</span></td><td>Toucher</td><td>Ouvre l'import des paniers envoyés depuis le menu public (6.4). Aussi dans le menu … en haut.</td></tr>
+  <tr><td>Onglets « En attente · Prêtes · Livrées »</td><td>Toucher</td><td>Filtre par statut. Le chiffre = nombre de commandes. « Annulées » accessibles par le menu … en haut.</td></tr>
+  <tr><td>Carte commande</td><td>Toucher</td><td>Ouvre le détail (6.2).</td></tr>
+  <tr><td>Bouton « Marquer prête »</td><td>Toucher</td><td>Passe la commande à « Prête ». Sur une commande prête, le bouton devient « Marquer livrée ».</td></tr>
+  <tr><td>Glisser une carte vers la gauche</td><td>—</td><td>Raccourci : passer au statut suivant.</td></tr>
+  <tr><td>Bouton flottant mangue « + »</td><td>Toucher</td><td>Ouvre « Nouvelle commande » (6.3).</td></tr>
+</table>
+<p>Contenu d'une carte : avatar et nom de la cliente, heure (« il y a 12 min »), mode de remise et quartier, articles (quantité × nom, prix), total, pastille de paiement.</p>
+<table>
+  <tr><th>Pastille de paiement</th><th>Couleur</th><th>Condition</th></tr>
+  <tr><td>Payé · [moyen]</td><td>Vert</td><td>Total entièrement payé.</td></tr>
+  <tr><td>Reste X F</td><td>Mangue</td><td>Paiement partiel.</td></tr>
+  <tr><td>Non payé</td><td>Rouge (piment)</td><td>Aucun paiement, moyen prévu autre que cash.</td></tr>
+  <tr><td>Cash à la livraison</td><td>Mangue</td><td>Aucun paiement, moyen prévu = cash.</td></tr>
+</table>
+<h3>6.2 Détail d'une commande</h3>
+<table>
+  <tr><th>Élément</th><th>Action</th><th>Résultat</th></tr>
+  <tr><td>Titre « Commande A7K2 »</td><td>—</td><td>Numéro court de la commande (section 11).</td></tr>
+  <tr><td>Nom de la cliente</td><td>Toucher</td><td>Ouvre sa fiche.</td></tr>
+  <tr><td>Icône WhatsApp</td><td>Toucher</td><td>Ouvre la conversation avec la cliente.</td></tr>
+  <tr><td>Icône téléphone</td><td>Toucher</td><td>Appelle la cliente.</td></tr>
+  <tr><td>Frise de statut</td><td>Toucher une étape</td><td>Change le statut (En attente → Prête → Livrée).</td></tr>
+  <tr><td>Note de la commande</td><td>—</td><td>Affichée dans un encadré mangue (ex. « Livrer avant 18h »).</td></tr>
+  <tr><td>Bouton « Encaisser »</td><td>Toucher</td><td>Enregistre un paiement sur cette commande (8.4), montant pré-rempli avec le reste dû.</td></tr>
+  <tr><td>Bouton « Modifier »</td><td>Toucher</td><td>Rouvre le formulaire 6.3. Impossible sur une commande livrée et soldée.</td></tr>
+  <tr><td>Bouton « Récapitulatif »</td><td>Toucher</td><td>Ouvre WhatsApp avec le résumé de la commande et le total.</td></tr>
+  <tr><td>Menu … → « Annuler la commande »</td><td>Toucher</td><td>Confirmation, puis statut « Annulée ». Sortie de la caisse et du solde. « Rétablir » possible ensuite.</td></tr>
+  <tr><td>Menu … → « Dupliquer »</td><td>Toucher</td><td>Crée une nouvelle commande identique (commandes régulières).</td></tr>
+</table>
+<h3>6.3 Nouvelle commande / Modifier</h3>
+<table>
+  <tr><th>Étape</th><th>Contenu</th><th>Règle</th></tr>
+  <tr><td>1. Cliente</td><td>Recherche par nom ou numéro</td><td>« + Nouvelle cliente » : nom et téléphone suffisent. « Sans nom (vente rapide) » possible au stand.</td></tr>
+  <tr><td>2. Articles</td><td><span class="nv">● MODIFIÉ</span> Liste des produits disponibles (photo, nom, prix), avec boutons − et +</td><td>Total mis à jour en direct. « Article libre » : nom + prix pour un produit hors catalogue. La liste se parcourt plus vite qu'une grille sur un petit écran.</td></tr>
+  <tr><td>3. Remise</td><td>Retrait · Livraison · Sur place</td><td>Livraison : champ quartier/adresse et frais de livraison facultatifs.</td></tr>
+  <tr><td>4. Paiement</td><td>Déjà payé · Paiera plus tard · Cash à la livraison</td><td>« Déjà payé » : choisir le moyen (cash, Mixx, Moov, virement) et le montant (total par défaut).</td></tr>
+  <tr><td>5. Note</td><td>Champ libre facultatif</td><td>Ex. « sans sucre ». 200 caractères max.</td></tr>
+</table>
+<p>Bouton « Enregistrer · 1 500 F », toujours visible en bas : enregistre la commande au statut « En attente », ferme le formulaire et affiche « Commande enregistrée ». Il reste grisé tant qu'il n'y a aucun article.</p>
+<h3>6.4 Importer une commande du menu <span class="nv">● NOUVEAU</span></h3>
+<p>Fenêtre ouverte depuis le bouton de 6.1. Elle demande internet (les paniers sont sur le serveur).</p>
+<table>
+  <tr><th>Élément</th><th>Règle</th></tr>
+  <tr><td>Liste des paniers</td><td>Paniers envoyés depuis le menu public ces 7 derniers jours et pas encore importés : prénom, quand, retrait ou livraison et adresse, articles, note, total, code (ex. XMUF).</td></tr>
+  <tr><td>Champ « Code de la commande »</td><td>Taper les 4 caractères reçus sur WhatsApp retrouve le panier, même plus ancien.</td></tr>
+  <tr><td>Bouton « Importer »</td><td>Crée la commande en un toucher, avec <strong>le même numéro</strong> que celui reçu par la cliente, puis ouvre son détail. Cliente : la fiche du même prénom si elle est unique, sinon une nouvelle fiche. Un produit supprimé depuis devient un article libre au prix du panier.</td></tr>
+  <tr><td>Après l'import</td><td>Le panier disparaît de la liste et est marqué « importé » sur le serveur. Les limites de l'offre Gratuite s'appliquent (section 11).</td></tr>
+</table>
+
+<h2>7. Écran Catalogue</h2>
+<p>Le Catalogue contient les produits de la boutique et le lien de menu à partager. Ce que la vendeuse y change apparaît dans le menu public dès que son téléphone a du réseau.</p>
+<h3>7.1 Carte « Ton lien de menu »</h3>
+<table>
+  <tr><th>Élément</th><th>Action</th><th>Résultat</th></tr>
+  <tr><td>Lien (ex. asime.tg/crepes-afi)</td><td>Toucher</td><td>Ouvre le menu public dans le navigateur (aperçu).</td></tr>
+  <tr><td>Bouton « Copier »</td><td>Toucher</td><td>Copie le lien, message « Lien copié ».</td></tr>
+  <tr><td>Bouton « Partager sur WhatsApp »</td><td>Toucher</td><td>Ouvre le partage (7.4).</td></tr>
+</table>
+<h3>7.2 Liste des produits</h3>
+<table>
+  <tr><th>Élément</th><th>Action</th><th>Résultat</th></tr>
+  <tr><td>Bouton « + Produit »</td><td>Toucher</td><td>Ouvre le formulaire produit (7.3).</td></tr>
+  <tr><td>Filtres par catégorie (Tout · Crêpes · …)</td><td>Toucher</td><td>Filtre la grille. Les catégories viennent des produits.</td></tr>
+  <tr><td>Carte produit</td><td>Toucher</td><td>Ouvre le formulaire en modification. Photo, prix, nom sur deux lignes.</td></tr>
+  <tr><td>Interrupteur « Disponible »</td><td>Toucher</td><td>Disponible / Épuisé. Un produit épuisé est grisé (photo en noir et blanc), reste visible dans le menu mais n'est pas commandable.</td></tr>
+  <tr><td>Appui long sur une carte</td><td>—</td><td>Mode réorganisation : glisser pour changer l'ordre (ordre repris dans le menu public).</td></tr>
+  <tr><td>État vide</td><td>—</td><td>« Ton catalogue est vide · Ajouter mon premier produit ».</td></tr>
+</table>
+<h3>7.3 Ajouter / modifier un produit</h3>
+<table>
+  <tr><th>Champ</th><th>Obligatoire</th><th>Règle</th></tr>
+  <tr><td>Photo</td><td>Non</td><td>Grande case carrée en haut du formulaire. Prendre une photo ou choisir dans la galerie, puis recadrage carré à l'écran (déplacer avec un doigt, zoomer avec deux, repères des tiers). Compression automatique en WebP de 200 Ko max. Sans réseau, la photo est gardée sur le téléphone et envoyée au retour du réseau. « Retirer la photo » possible. Sans photo : illustration par défaut selon l'activité.</td></tr>
+  <tr><td>Nom</td><td>Oui</td><td>1 à 60 caractères.</td></tr>
+  <tr><td>Prix (F)</td><td>Oui</td><td>Entier ≥ 0.</td></tr>
+  <tr><td>Description</td><td>Non</td><td>140 caractères max (ex. « Nutella maison »).</td></tr>
+  <tr><td>Catégorie</td><td>Non</td><td>Choisir une existante ou en créer une (« + Nouvelle »).</td></tr>
+  <tr><td>Disponible</td><td>Oui</td><td>Activé par défaut.</td></tr>
+</table>
+<table>
+  <tr><th>Bouton</th><th>Résultat</th></tr>
+  <tr><td>« Enregistrer »</td><td>Enregistre et revient à la liste.</td></tr>
+  <tr><td>« Enregistrer et ajouter un autre »</td><td>Enregistre et vide le formulaire en gardant la catégorie (saisie rapide de tout un catalogue).</td></tr>
+  <tr><td>« Supprimer le produit » (en modification)</td><td>Confirmation. Le produit disparaît du catalogue et du menu ; les anciennes commandes gardent son nom et son prix. « Annuler » pendant 5 secondes.</td></tr>
+</table>
+<h3>7.4 Partager mon menu</h3>
+<table>
+  <tr><th>Option</th><th>Résultat</th></tr>
+  <tr><td>Envoyer à une cliente</td><td>Ouvre WhatsApp avec le message : « Bonjour ! Voici le menu de [boutique] : [lien]. Commande directement ici. » Le message est modifiable avant envoi.</td></tr>
+  <tr><td>Mettre en statut WhatsApp</td><td>Génère une image au format statut (vertical) : logo et nom de la boutique, 6 produits disponibles avec photo et prix, lien en grand, « Fait avec Asime ». Aperçu, puis bouton « Partager sur WhatsApp » (choisir « Mon statut »). Réservé à l'essai et à l'offre Pro ; en Gratuit, la fenêtre « Passe à Pro » s'ouvre.</td></tr>
+  <tr><td>Copier le lien</td><td>Copie le lien.</td></tr>
+  <tr><td>Code QR</td><td>Affiche un code QR du lien avec le nom de la boutique, à imprimer ou à afficher sur le stand. Bouton « Enregistrer l'image » : l'image va dans la galerie du téléphone (album « Asime »).</td></tr>
+</table>
+
+<h2>8. Écran Clientes, paiements et relances</h2>
+<p>L'écran Clientes est le carnet de la boutique : il montre qui achète, combien chacune doit, et permet d'encaisser ou de relancer en une touche.</p>
+<h3>8.1 Liste des clientes</h3>
+<table>
+  <tr><th>Élément</th><th>Action</th><th>Résultat</th></tr>
+  <tr><td>Recherche</td><td>Saisir</td><td>Filtre par nom ou numéro, en direct.</td></tr>
+  <tr><td>Carte « Reste à encaisser »</td><td>—</td><td>Total dû par toutes les clientes (sur une seule ligne, quelle que soit la somme), nombre de clientes concernées, anneau = part encaissée sur le mois.</td></tr>
+  <tr><td>Bouton « Relancer » de la carte</td><td>Toucher</td><td>Ouvre la liste des clientes qui doivent, avec un bouton WhatsApp par ligne (WhatsApp n'autorise pas l'envoi groupé automatique).</td></tr>
+  <tr><td>Filtres « Toutes · Me doivent · Fidèles · À recontacter »</td><td>Toucher</td><td>Voir les règles en section 11.</td></tr>
+  <tr><td>Ligne d'une cliente</td><td>Toucher</td><td>Ouvre sa fiche (8.3).</td></tr>
+  <tr><td>Bouton « + » (en haut)</td><td>Toucher</td><td>Ajouter une cliente (8.2).</td></tr>
+</table>
+<p>Chaque ligne affiche : avatar (initiale), nom, badge « Fidèle » s'il y a lieu, nombre de commandes et date de la dernière, et à droite le solde (« −3 000 » en rouge, « À jour » en vert, « Relancer » en bissap si à recontacter).</p>
+<h3>8.2 Ajouter / modifier une cliente</h3>
+<table>
+  <tr><th>Champ</th><th>Obligatoire</th><th>Règle</th></tr>
+  <tr><td>Nom</td><td>Oui</td><td>1 à 60 caractères.</td></tr>
+  <tr><td>Téléphone</td><td>Non (conseillé)</td><td>Nécessaire pour WhatsApp et l'appel. Doublon détecté : « Cette cliente existe déjà ».</td></tr>
+  <tr><td>Note</td><td>Non</td><td>200 caractères (ex. « allergique aux arachides », « livrer au bureau »).</td></tr>
+  <tr><td>Bouton « Importer depuis mes contacts »</td><td>—</td><td>Choisir un contact du téléphone : nom et numéro remplis. Accès aux contacts demandé seulement à ce moment.</td></tr>
+</table>
+<h3>8.3 Fiche cliente</h3>
+<table>
+  <tr><th>Élément</th><th>Action</th><th>Résultat</th></tr>
+  <tr><td>Solde en grand</td><td>—</td><td>« Te doit 3 000 F », « Avance 500 F » ou « À jour ».</td></tr>
+  <tr><td>Boutons WhatsApp · Appeler</td><td>Toucher</td><td>Ouvre la conversation ou l'appel.</td></tr>
+  <tr><td>Bouton « Encaisser »</td><td>Toucher</td><td>Enregistrer un paiement (8.4), montant pré-rempli avec le solde.</td></tr>
+  <tr><td>Bouton « Relancer »</td><td>Toucher</td><td>Message de relance (8.5). Visible seulement si elle doit de l'argent.</td></tr>
+  <tr><td>Bouton « Commande »</td><td>Toucher</td><td>Formulaire 6.3 avec la cliente déjà choisie.</td></tr>
+  <tr><td>Statistiques</td><td>—</td><td>Nombre de commandes, total dépensé, produit préféré, cliente depuis.</td></tr>
+  <tr><td>Historique</td><td>Toucher une ligne</td><td>Commandes (montant, date et articles) et paiements mélangés, du plus récent au plus ancien. Toucher ouvre le détail.</td></tr>
+  <tr><td>Menu … → Modifier / Supprimer</td><td>Toucher</td><td>Suppression : confirmation. Impossible si elle doit encore de l'argent.</td></tr>
+</table>
+<h3>8.4 Enregistrer un paiement</h3>
+<table>
+  <tr><th>Champ</th><th>Règle</th></tr>
+  <tr><td>Cliente</td><td>Pré-remplie si ouvert depuis une fiche ou une commande.</td></tr>
+  <tr><td>Montant</td><td>Pré-rempli avec le reste dû, modifiable. Doit être &gt; 0.</td></tr>
+  <tr><td>Moyen</td><td>Cash · Mixx · Moov · Virement.</td></tr>
+  <tr><td>Commande concernée</td><td>Facultatif (« Aucune · les plus anciennes »). Sans commande, le paiement solde les commandes les plus anciennes d'abord (section 11).</td></tr>
+  <tr><td>Date</td><td>Aujourd'hui par défaut, modifiable.</td></tr>
+</table>
+<p>Bouton « Enregistrer le paiement · 1 000 F » : met à jour la caisse du jour, le solde de la cliente et les pastilles des commandes. Un paiement peut être supprimé depuis l'historique (confirmation), avec effet inverse et « Annuler » pendant 5 secondes.</p>
+<h3>8.5 Message de relance</h3>
+<p>Le bouton ouvre WhatsApp vers la cliente avec ce message, modifiable avant envoi :</p>
+<div class="citation">Bonjour [prénom], j'espère que tu vas bien ! Petit rappel : il reste [montant] F pour ta commande du [date]. Tu peux payer par Mixx ou Moov au [numéro]. Merci beaucoup ! — [boutique]</div>
+<p>[numéro] est le numéro Mixx de la boutique, sinon Moov, sinon WhatsApp, écrit avec des espaces (+228 90 00 00 00). <span class="nv">● MODIFIÉ</span> « du 28 oct. » ne prend jamais un double point. L'appli compte la relance et affiche la date de la dernière dans la fiche. Le texte du message est modifiable une fois pour toutes dans le Profil (section 10.1).</p>
+
+<h2>9. Menu public (vu par la cliente)</h2>
+<p>Le menu public est une page web légère, ouverte depuis le lien partagé (<code>asime.tg/ta-boutique</code>), qui permet à la cliente de composer sa commande et de l'envoyer par WhatsApp sans rien installer ni créer de compte.</p>
+<h3>9.1 Contenu de la page</h3>
+<table>
+  <tr><th>Élément</th><th>Action</th><th>Résultat</th></tr>
+  <tr><td>En-tête</td><td>—</td><td>Logo ou initiales, nom de la boutique, ville, description courte, pastille « Ouvert jusqu'à 20h », quartiers livrés.</td></tr>
+  <tr><td>Filtres par catégorie</td><td>Toucher</td><td>Filtre les produits.</td></tr>
+  <tr><td>Carte produit</td><td>—</td><td>Photo, nom, description, prix. Produit épuisé : grisé, mention « Épuisé aujourd'hui », pas de bouton.</td></tr>
+  <tr><td>Bouton « + »</td><td>Toucher</td><td>Ajoute 1 au panier. Se transforme en sélecteur − / quantité / +.</td></tr>
+  <tr><td>Bouton « − »</td><td>Toucher</td><td>Retire 1. À 0, le produit sort du panier.</td></tr>
+  <tr><td>Bouton vert « Commander sur WhatsApp · 1 500 F »</td><td>Toucher</td><td>Ouvre l'étape 9.2. Visible dès qu'il y a un article.</td></tr>
+</table>
+<h3>9.2 Finaliser la commande</h3>
+<table>
+  <tr><th>Champ</th><th>Obligatoire</th><th>Règle</th></tr>
+  <tr><td>Ton prénom</td><td>Oui</td><td>1 à 40 caractères.</td></tr>
+  <tr><td>Retrait ou livraison</td><td>Oui</td><td>Livraison : quartier ou adresse obligatoire.</td></tr>
+  <tr><td>Note</td><td>Non</td><td>200 caractères.</td></tr>
+</table>
+<p>Le bouton « Envoyer sur WhatsApp » enregistre le panier sur le serveur (qui recalcule les prix et donne le numéro court), puis ouvre WhatsApp vers le numéro de la boutique avec ce message pré-rempli :</p>
+<div class="citation">Bonjour [boutique] ! Je voudrais commander : 2 × Crêpe chocolat (1 000 F) 1 × Jus bissap (500 F) Total : 1 500 F Livraison à Tokoin — [prénom] Commande n° A7K2</div>
+<h3>9.3 Règles</h3>
+<ul>
+  <li>La page n'affiche jamais les clientes, les commandes, les paiements ni les chiffres de la boutique.</li>
+  <li>Le panier est gardé dans le navigateur de la cliente pendant 24 heures.</li>
+  <li>Le numéro de commande court (A7K2) permet à la vendeuse de créer la commande dans l'appli en un clic (section 6.4).</li>
+  <li>Lien inconnu : page « Cette boutique n'existe pas ».</li>
+  <li><span class="nv">● NOUVEAU</span> Ancien lien d'une boutique qui a changé de nom : la page mène automatiquement au nouveau lien pendant 90 jours.</li>
+  <li><span class="nv">● NOUVEAU</span> Aperçu WhatsApp du lien : logo et nom de la boutique, « Commande en ligne ».</li>
+  <li>Offre Gratuite et 30 commandes du mois atteintes : le menu reste visible, avec la mention « Commandes temporairement indisponibles ».</li>
+  <li>Offre Gratuite : 15 produits affichés au plus, mention « Fait avec Asime » en bas.</li>
+  <li>La page doit s'afficher en moins de 2 secondes en 3G et peser moins de 300 Ko hors photos.</li>
+</ul>
+
+<h2>10. Profil, paramètres et abonnement</h2>
+<p>L'écran Profil, ouvert depuis le logo de l'Accueil, regroupe les réglages de la boutique, de sécurité et l'abonnement. Les modifications de la boutique demandent internet (elles sont enregistrées sur le serveur, puis gardées sur le téléphone).</p>
+<h3>10.1 Ma boutique</h3>
+<table>
+  <tr><th>Élément</th><th>Action</th><th>Résultat</th></tr>
+  <tr><td>Logo</td><td>Toucher</td><td>Prendre ou choisir une photo, recadrage carré, ou « Retirer la photo ». Affiché à l'Accueil, sur l'image de statut et dans le menu public.</td></tr>
+  <tr><td>Nom de la boutique <span class="nv">● MODIFIÉ</span></td><td>Toucher</td><td>Modifier. <strong>Le lien du menu suit automatiquement le nouveau nom</strong> : pendant la saisie, l'appli montre « Ton lien deviendra asime.tg/… ». S'il est pris, un chiffre est ajouté (asime.tg/chez-afi-2). L'ancien lien redirige 90 jours.</td></tr>
+  <tr><td>Lien du menu</td><td>Toucher</td><td>Choisir un lien différent à la main (3 à 40 caractères), avec le rappel « Pense à repartager le nouveau ».</td></tr>
+  <tr><td>WhatsApp, ville, quartiers, horaires, description</td><td>Toucher un champ</td><td>Modifier dans une fenêtre ; « Ajouter » s'affiche sous un champ vide.</td></tr>
+  <tr><td>Numéros Mixx by Yas et Moov Money</td><td>Saisir</td><td>Affichés dans le message de relance pour faciliter le paiement.</td></tr>
+  <tr><td>Message de relance</td><td>Modifier</td><td>Texte de la section 8.5 ; variables [prénom], [montant], [date], [numéro], [boutique] insérées d'un toucher ; aperçu en bulle WhatsApp ; bouton « Revenir au message par défaut ».</td></tr>
+</table>
+<h3>10.2 Mon compte et sécurité</h3>
+<table>
+  <tr><th>Élément</th><th>Action</th><th>Résultat</th></tr>
+  <tr><td>Prénom</td><td>Modifier</td><td>Utilisé dans « Bonjour, [prénom] ».</td></tr>
+  <tr><td>Numéro de connexion</td><td>Modifier</td><td>Nouveau code SMS envoyé au nouveau numéro. (Pour l'instant affiché seulement, voir section 16.)</td></tr>
+  <tr><td>Changer mon code PIN</td><td>Toucher</td><td>Ancien PIN, puis nouveau PIN deux fois (différent de l'ancien).</td></tr>
+  <tr><td>Empreinte / Face ID</td><td>Interrupteur</td><td>Activer ou désactiver. Affiché seulement si le téléphone le permet.</td></tr>
+  <tr><td>Exporter mes données</td><td>Toucher</td><td>Trois fichiers CSV (commandes, clientes, paiements) partagés par WhatsApp ou e-mail ; s'ouvrent directement dans Excel. Réservé à l'essai et à l'offre Pro.</td></tr>
+  <tr><td>Se déconnecter</td><td>Toucher</td><td>Confirmation. Les données non synchronisées (et les photos en attente) sont envoyées avant ; sans réseau, la déconnexion est bloquée avec un message.</td></tr>
+  <tr><td>Supprimer mon compte</td><td>Toucher</td><td>Double confirmation (taper « SUPPRIMER »). Le compte, la boutique, toutes ses données et ses photos sont effacés immédiatement. Obligatoire pour Apple et Google.</td></tr>
+</table>
+<h3>10.3 Notifications</h3>
+<table>
+  <tr><th>Notification</th><th>Par défaut</th><th>Contenu</th></tr>
+  <tr><td>Commande reçue du menu</td><td>Activée</td><td>« Nouvelle commande de [prénom] · 1 500 F » (quand la cliente a envoyé son panier).</td></tr>
+  <tr><td>Résumé du soir</td><td>Activée</td><td>À 20h : « Aujourd'hui : 37 500 F · 4 commandes à encaisser ».</td></tr>
+  <tr><td>Dettes anciennes</td><td>Activée</td><td>Le lundi : « 3 clientes te doivent depuis plus de 7 jours ».</td></tr>
+  <tr><td>Fin d'abonnement</td><td>Toujours</td><td>3 jours avant et le jour de l'échéance.</td></tr>
+</table>
+<h3>10.4 Abonnement</h3>
+<table>
+  <tr><th>Offre</th><th>Prix</th><th>Contenu</th></tr>
+  <tr><td>Essai</td><td>Gratuit 30 jours</td><td>Toutes les fonctions. Créé automatiquement avec la boutique.</td></tr>
+  <tr><td>Gratuit</td><td>0 F</td><td>15 produits, 30 commandes par mois, menu public avec mention « Fait avec Asime ».</td></tr>
+  <tr><td>Pro</td><td>[PRIX À FIXER, entre 1 000 et 2 500 F/mois]</td><td>Produits et commandes illimités, image de statut, export, sans mention Asime.</td></tr>
+</table>
+<table>
+  <tr><th>Élément</th><th>Action</th><th>Résultat</th></tr>
+  <tr><td>Offre actuelle + date de fin</td><td>—</td><td>Ex. « Essai gratuit · jusqu'au 29 nov. ». Gardée sur le téléphone pour l'affichage sans réseau.</td></tr>
+  <tr><td>Bouton « Passer à Pro » / « Renouveler »</td><td>Toucher</td><td>Choix 1 mois / 3 mois / 12 mois, puis paiement FedaPay par Mixx ou Moov. Confirmation par le serveur seulement après vérification du paiement.</td></tr>
+  <tr><td>Historique des paiements</td><td>Toucher</td><td>Liste des abonnements payés, reçu téléchargeable.</td></tr>
+  <tr><td>Fin de l'abonnement</td><td>—</td><td>Passage automatique à l'offre Gratuite. Aucune donnée n'est supprimée ; les produits au-delà de 15 sont masqués du menu.</td></tr>
+</table>
+<h3>10.5 Aide</h3>
+<table>
+  <tr><th>Élément</th><th>Résultat</th></tr>
+  <tr><td>Donner mon avis <span class="nv">● NOUVEAU</span></td><td>Sujet (Une idée · Un problème · Ce que j'aime · Autre chose), message (1 000 caractères), note de 1 à 5 étoiles facultative, case « Tu peux me recontacter sur WhatsApp ». Puis « Merci beaucoup ! ». Les avis arrivent dans Supabase (table <code>avis</code>) avec la boutique, la version de l'appli et le téléphone ; une case « traité » sert au suivi. 10 avis par heure au plus.</td></tr>
+  <tr><td>Revoir le guide de l'appli <span class="nv">● NOUVEAU</span></td><td>Relance la visite guidée (section 4.6) depuis l'Accueil.</td></tr>
+  <tr><td>Contacter le support</td><td>Ouvre WhatsApp vers le numéro du support Asime (numéro à fournir).</td></tr>
+  <tr><td>Conditions et confidentialité</td><td>Ouvre <code>asime.tg/conditions</code>.</td></tr>
+  <tr><td>Version</td><td>Numéro de version de l'appli.</td></tr>
+</table>
+
+<h2>11. Règles de gestion et calculs</h2>
+<p>Tous les montants sont des entiers en FCFA, calculés à partir des commandes et des paiements enregistrés, jamais saisis à la main.</p>
+<table>
+  <tr><th>Règle</th><th>Définition</th></tr>
+  <tr><td>Total d'une commande</td><td>Somme (quantité × prix unitaire) des lignes + frais de livraison. Le prix est copié au moment de la commande : changer le prix d'un produit ne modifie pas les anciennes commandes.</td></tr>
+  <tr><td>Reste dû d'une commande</td><td>Total − paiements liés à cette commande (jamais négatif).</td></tr>
+  <tr><td>Solde d'une cliente</td><td>Somme des restes dus de ses commandes non annulées.</td></tr>
+  <tr><td>Paiement sans commande</td><td>Affecté aux commandes de la cliente les plus anciennes d'abord. Un surplus devient une avance, affichée « Avance 500 F », déduite de la prochaine commande.</td></tr>
+  <tr><td>Caisse du jour</td><td>Somme des paiements dont la date est aujourd'hui (argent réellement reçu), tous moyens confondus.</td></tr>
+  <tr><td>Ventes du jour</td><td>Nombre de commandes créées aujourd'hui, hors annulées.</td></tr>
+  <tr><td>À encaisser</td><td>Nombre et somme des commandes du jour avec un reste dû &gt; 0.</td></tr>
+  <tr><td>Commande annulée</td><td>Exclue de tous les totaux. Ses paiements éventuels deviennent une avance pour la cliente.</td></tr>
+  <tr><td>Cliente fidèle</td><td>Au moins 5 commandes sur les 60 derniers jours.</td></tr>
+  <tr><td>Cliente à recontacter</td><td>Au moins 3 commandes au total, et aucune depuis 21 jours.</td></tr>
+  <tr><td>Dette ancienne</td><td>Reste dû depuis plus de 7 jours.</td></tr>
+  <tr><td>Évolution vs hier</td><td>(caisse d'aujourd'hui − caisse d'hier à la même heure) ÷ caisse d'hier, arrondi à l'unité.</td></tr>
+  <tr><td>Jour</td><td>De 00h00 à 23h59, heure de Lomé (UTC+0).</td></tr>
+  <tr><td>Numéro de commande</td><td>4 caractères (lettres et chiffres, sans O, 0, I, 1 pour éviter les confusions), unique par boutique. Une commande importée du menu garde le numéro du panier.</td></tr>
+</table>
+<p><strong>Statuts d'une commande.</strong> En attente → Prête → Livrée. On peut revenir d'un statut en arrière (erreur de toucher). « Annulée » est possible depuis n'importe quel statut et peut être rétablie. Le statut de commande et l'état du paiement sont indépendants : une commande peut être livrée et non payée.</p>
+<p><strong>Limites de l'offre Gratuite.</strong> À la 16e création de produit, ou à la 31e commande du mois (hors annulées, y compris dupliquer ou importer), une fenêtre « Passe à Pro » s'ouvre : avantages de Pro, boutons « Passer à Pro » et « Plus tard ». La vendeuse peut toujours consulter et encaisser ses commandes existantes. L'offre connue est gardée sur le téléphone ; un abonnement échu redevient Gratuit même sans réseau.</p>
+
+<h2>12. Exigences techniques, hors ligne et sécurité</h2>
+<p>L'appli doit rester rapide sur un téléphone d'entrée de gamme, fonctionner sans réseau et ne jamais montrer les données d'une boutique à une autre.</p>
+<h3>12.1 Technologies</h3>
+<table>
+  <tr><th>Partie</th><th>Choix</th></tr>
+  <tr><td>Appli mobile</td><td>Flutter (Android 8+ et iOS 15+), base locale SQLite (Drift)</td></tr>
+  <tr><td>Serveur et base</td><td>Supabase : PostgreSQL, authentification par SMS, stockage des photos (espace « photos »), règles RLS</td></tr>
+  <tr><td>Menu public</td><td>Next.js hébergé sur Vercel, pages mises en cache, domaine <code>asime.tg</code></td></tr>
+  <tr><td>Paiement des abonnements</td><td>FedaPay (Mixx by Yas, Moov Money)</td></tr>
+  <tr><td>Relances et partage</td><td>Liens WhatsApp wa.me avec message pré-rempli ; partage système pour les images et fichiers</td></tr>
+  <tr><td>Code source <span class="nv">● NOUVEAU</span></td><td>Dépôt GitHub privé <code>KAVEGEAmelie/Asime</code></td></tr>
+</table>
+<h3>12.2 Hors ligne et synchronisation</h3>
+<ul>
+  <li>Toutes les actions (créer, modifier, encaisser) fonctionnent sans réseau et sont enregistrées d'abord sur le téléphone.</li>
+  <li>Au retour du réseau, seuls les changements depuis la dernière synchronisation sont envoyés et reçus (champ <code>updated_at</code>).</li>
+  <li>Les identifiants sont créés sur le téléphone (UUID) pour éviter les doublons.</li>
+  <li>Conflit (même élément modifié sur deux appareils) : la modification la plus récente gagne.</li>
+  <li>Les suppressions sont « douces » (champ <code>supprime</code>) pour être transmises aux autres appareils.</li>
+  <li>Ce qui exige le réseau : inscription, code SMS, paiement d'abonnement, partage du lien, modification du profil, import des paniers du menu, envoi de photo (mise en file d'attente sinon).</li>
+</ul>
+<h3>12.3 Performance</h3>
+<table>
+  <tr><th>Indicateur</th><th>Objectif</th></tr>
+  <tr><td>Taille de l'appli téléchargée</td><td>&lt; 15 Mo (mesuré le 3 novembre : environ 11 Mo)</td></tr>
+  <tr><td>Ouverture jusqu'à l'Accueil</td><td>&lt; 2 s sur un Android à 2 Go de RAM (hors animation d'ouverture)</td></tr>
+  <tr><td>Changement d'onglet</td><td>Instantané (&lt; 100 ms)</td></tr>
+  <tr><td>Enregistrement d'une commande</td><td>&lt; 300 ms (local)</td></tr>
+  <tr><td>Photo produit envoyée</td><td>WebP, &lt; 200 Ko (mesuré : 30 Ko pour une photo carrée)</td></tr>
+  <tr><td>Menu public</td><td>&lt; 2 s en 3G, &lt; 300 Ko hors photos</td></tr>
+  <tr><td>Charge serveur</td><td>2 000 utilisatrices simultanées, validé par un test de charge (k6) avant le lancement</td></tr>
+</table>
+<h3>12.4 Sécurité</h3>
+<ul>
+  <li>Chaque table a des règles RLS : une vendeuse ne lit et n'écrit que les données de sa boutique.</li>
+  <li><span class="nv">● MODIFIÉ</span> Le menu public ne lit plus les vues directement : il passe par des fonctions qui donnent une seule boutique à la fois, à partir de son lien exact (<code>menu_boutique</code>, <code>menu_produits_de</code>). Personne ne peut obtenir la liste des boutiques ni leurs numéros.</li>
+  <li>Les paniers du menu passent par une fonction serveur qui recalcule les prix, limite à 50 paniers par 10 minutes et par boutique, et génère le numéro court.</li>
+  <li>Photos : lecture publique, écriture seulement dans le dossier de sa boutique, WebP de 200 Ko au plus.</li>
+  <li>Aucune clé secrète dans l'appli ni dans Git : seule la clé publique (anon/publishable) est dans l'appli ; la clé service_role reste sur le serveur. La clé de signature du Play Store reste hors de Git (<code>android/key.properties</code>).</li>
+  <li>Code PIN ou biométrie à l'ouverture ; session stockée dans le coffre sécurisé du téléphone.</li>
+  <li>Les notifications de paiement FedaPay sont vérifiées par signature côté serveur avant d'activer un abonnement.</li>
+  <li>Limites anti-abus : 3 SMS par heure et par numéro, 5 essais de code (dans l'appli, et à activer aussi dans Supabase).</li>
+  <li>Sauvegarde automatique quotidienne de la base, conservée 7 jours minimum.</li>
+  <li>Code compilé avec obfuscation (<code>--obfuscate</code>).</li>
+</ul>
+<h3>12.5 Données personnelles</h3>
+<ul>
+  <li>Les numéros des clientes sont des données personnelles : seuls le nom, le téléphone et une note sont collectés.</li>
+  <li>Conformité à la loi togolaise n° 2019-014 relative à la protection des données à caractère personnel (à vérifier avec l'IPDCP avant le lancement).</li>
+  <li>Politique de confidentialité accessible dans l'appli et sur le site.</li>
+  <li>Export et suppression du compte disponibles pour la vendeuse (section 10.2).</li>
+  <li>Aucune donnée revendue ni utilisée pour de la publicité.</li>
+</ul>
+<h3>12.6 Qualité <span class="nv">● NOUVEAU</span></h3>
+<ul>
+  <li>Tests automatiques des calculs (section 11), des formats (montants, téléphones, CSV, message de relance) et des règles de l'offre Gratuite.</li>
+  <li>Tests d'écran : chaque écran et chaque fenêtre du bas sont dessinés à la taille d'un petit téléphone (360 × 780, barres du téléphone comprises) avec des noms et des montants très longs ; tout texte qui déborde fait échouer le test.</li>
+  <li>Règles de sécurité de la base testées sur une copie locale avant chaque fichier SQL.</li>
+</ul>
+
+<h2>13. Modèle de données</h2>
+<p>La base compte 11 tables, toutes rattachées à une boutique. Le détail est dans <code>supabase/</code> : <code>schema.sql</code>, puis les fichiers 002 à 006, à appliquer dans l'ordre.</p>
+<table>
+  <tr><th>Table</th><th>Rôle</th><th>Champs principaux</th></tr>
+  <tr><td>boutiques</td><td>Une par vendeuse</td><td>nom, slug (lien du menu), whatsapp, ville, zones, horaires, prénom, activité (+ texte « Autre »), description, logo, numéros Mixx et Moov, message de relance</td></tr>
+  <tr><td>produits</td><td>Catalogue</td><td>nom, description, prix, catégorie, photo, disponible, position</td></tr>
+  <tr><td>clientes</td><td>Carnet</td><td>nom, téléphone, note</td></tr>
+  <tr><td>commandes</td><td>Ventes</td><td>numéro court, cliente, statut, mode de remise, adresse, frais de livraison, paiement prévu, note, total (calculé par le serveur)</td></tr>
+  <tr><td>lignes_commande</td><td>Articles d'une commande</td><td>produit, nom copié, quantité, prix unitaire copié</td></tr>
+  <tr><td>paiements</td><td>Argent reçu</td><td>cliente, commande, montant, moyen, date</td></tr>
+  <tr><td>relances</td><td>Relances WhatsApp</td><td>cliente, date</td></tr>
+  <tr><td>abonnements</td><td>Offre de la boutique</td><td>offre (essai, gratuit, pro), début, fin, montant</td></tr>
+  <tr><td>paniers_menu</td><td>Paniers du menu public</td><td>numéro court, prénom, remise, adresse, note, articles, total, commande créée à l'import</td></tr>
+  <tr><td>avis <span class="nv">● NOUVEAU</span></td><td>Avis des vendeuses</td><td>sujet, note, message, recontacter, version, appareil, traité</td></tr>
+  <tr><td>anciens_liens <span class="nv">● NOUVEAU</span></td><td>Redirection des liens</td><td>ancien slug, boutique, date du changement</td></tr>
+</table>
+<p>Toutes les tables synchronisées portent aussi <code>id</code> (UUID), <code>created_at</code>, <code>updated_at</code> et <code>supprime</code>.</p>
+
+<h2>14. Planning</h2>
+<div class="planning">
+  <div class="phase fait"><b>Fondations</b><span class="sem">Semaine 1</span><br>SMS et code PIN<br>Boutique, synchro<br><span class="puce feuille">Fait</span></div>
+  <div class="phase encours"><b>Catalogue</b><span class="sem">Semaines 2-3</span><br>Produits, photos<br>Menu public<br><span class="puce mangue">Menu public à faire</span></div>
+  <div class="phase fait"><b>Commandes</b><span class="sem">Semaines 3-4</span><br>Création, statuts<br>Import du menu<br><span class="puce feuille">Fait</span></div>
+  <div class="phase fait"><b>Clientes</b><span class="sem">Semaines 4-5</span><br>Paiements, soldes<br>Relances WhatsApp<br><span class="puce feuille">Fait</span></div>
+  <div class="phase"><b>Lancement</b><span class="sem">Semaine 6</span><br>Test 10 vendeuses<br>Test de charge<br><span class="puce">À venir</span></div>
+</div>
+<p>Chaque phase se termine par une version installée sur un vrai téléphone d'entrée de gamme ; la V1 n'est publiée sur les stores qu'après le test avec 10 vendeuses.</p>
+
+<h2>15. Critères de validation</h2>
+<p>La V1 est acceptée quand chaque point ci-dessous est vérifié sur un Android à 2 Go de RAM et sur un iPhone.</p>
+<ul>
+  <li>Une nouvelle vendeuse crée son compte et sa boutique en moins de 3 minutes.</li>
+  <li>Elle ajoute 10 produits avec photo en moins de 10 minutes.</li>
+  <li>Une commande est enregistrée en moins de 30 secondes.</li>
+  <li>La caisse du jour, les soldes et les pastilles de paiement sont justes sur 20 scénarios de test (paiement partiel, avance, annulation).</li>
+  <li>Le menu public s'ouvre en moins de 2 secondes en 3G et le message WhatsApp contient le bon total.</li>
+  <li>L'appli fonctionne en mode avion, puis synchronise sans perte ni doublon.</li>
+  <li>Une vendeuse ne peut voir aucune donnée d'une autre boutique (test des règles RLS).</li>
+  <li>Le test de charge tient 2 000 utilisatrices simultanées.</li>
+  <li>Aucun crash pendant 2 semaines de test avec 10 vendeuses.</li>
+  <li>8 vendeuses sur 10 disent qu'elles continueraient à l'utiliser.</li>
+</ul>
+
+<h2 class="saut">16. État d'avancement au 3 novembre 2026 <span class="nv">● NOUVEAU</span></h2>
+<p>L'appli mobile est complète pour l'essentiel et testée sur un Infinix (Android 16). Ce qui reste concerne surtout le menu public, les vrais SMS et la mise sur les stores.</p>
+<table>
+  <tr><th>Partie</th><th>État</th><th>Détail</th></tr>
+  <tr><td>Inscription, connexion, PIN, empreinte</td><td><span class="puce feuille">Fait</span></td><td>Testé sur téléphone avec le numéro de test Supabase.</td></tr>
+  <tr><td>Animation d'ouverture et visite guidée</td><td><span class="puce feuille">Fait</span></td><td>Sections 4 et 4.6.</td></tr>
+  <tr><td>Accueil, Commandes, Catalogue, Clientes</td><td><span class="puce feuille">Fait</span></td><td>Sections 5 à 8, hors ligne compris, avec synchronisation vers Supabase.</td></tr>
+  <tr><td>Photos des produits et logo</td><td><span class="puce feuille">Fait</span></td><td>Recadrage, WebP, envoi différé ; testé jusqu'au serveur.</td></tr>
+  <tr><td>Import des paniers du menu</td><td><span class="puce feuille">Fait</span></td><td>Testé avec un vrai panier envoyé par la fonction serveur.</td></tr>
+  <tr><td>Image de statut, code QR</td><td><span class="puce feuille">Fait</span></td><td>Section 7.4.</td></tr>
+  <tr><td>Profil complet, export, suppression du compte, avis</td><td><span class="puce feuille">Fait</span></td><td>Section 10, sauf les points ci-dessous.</td></tr>
+  <tr><td>Limites de l'offre Gratuite</td><td><span class="puce feuille">Fait</span></td><td>Fenêtre « Passe à Pro » ; le paiement reste à faire.</td></tr>
+  <tr><td>Sécurité du menu public (fichier 006)</td><td><span class="puce mangue">À appliquer</span></td><td>Prêt et testé ; à coller dans Supabase.</td></tr>
+  <tr><td>Menu public (site web)</td><td><span class="puce piment">À faire</span></td><td>Section 9 ; avec la page des conditions et de confidentialité.</td></tr>
+  <tr><td>Vrais SMS</td><td><span class="puce piment">À faire</span></td><td>Fournisseur SMS à brancher dans Supabase (payant). Aujourd'hui, seul le numéro de test reçoit un code.</td></tr>
+  <tr><td>Notifications</td><td><span class="puce piment">À faire</span></td><td>Section 10.3.</td></tr>
+  <tr><td>Paiement de l'abonnement (FedaPay)</td><td><span class="puce piment">À faire</span></td><td>Prix de Pro à fixer d'abord.</td></tr>
+  <tr><td>Changer le numéro de connexion, contacter le support</td><td><span class="puce piment">À faire</span></td><td>Numéro du support à fournir.</td></tr>
+  <tr><td>Domaine, stores, démarches</td><td><span class="puce piment">À faire</span></td><td>Réserver <code>asime.tg</code>, compte Google Play et clé de signature, vérification iPhone (Mac nécessaire), IPDCP, marque Asime à l'OAPI, sauvegardes Supabase.</td></tr>
+  <tr><td>Test avec 10 vendeuses, test de charge</td><td><span class="puce">À venir</span></td><td>Section 15.</td></tr>
+</table>
+
+</body>
+</html>
