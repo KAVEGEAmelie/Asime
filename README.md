@@ -1,0 +1,52 @@
+# Asime — appli mobile (Flutter, Android + iOS)
+
+## 1. Installer le projet
+
+```bash
+cd appam_app
+flutter create . --org tg.asime --platforms android,ios
+flutter pub add supabase_flutter go_router
+```
+
+`flutter create .` génère les dossiers `android/` et `ios/` sans toucher au code de `lib/`.
+Supprime ensuite `test/widget_test.dart` (il teste l'appli d'exemple de Flutter, pas la nôtre).
+
+## 2. Ajouter les polices
+
+Télécharge sur Google Fonts les versions *static* de :
+- Bricolage Grotesque → `BricolageGrotesque-ExtraBold.ttf`
+- Plus Jakarta Sans → `PlusJakartaSans-Medium.ttf`, `-Bold.ttf`, `-ExtraBold.ttf`
+
+Place-les dans `assets/fonts/` (noms exacts ci-dessus).
+
+## 3. Créer la base Supabase
+
+1. Crée un projet sur supabase.com.
+2. Ouvre **SQL Editor**, colle `supabase/schema.sql`, clique **Run**.
+   Fais de même avec `supabase/002_conformite_cahier.sql`, puis `supabase/003_activite_autre.sql`, puis `supabase/004_photos.sql` (stockage des photos et suppression du compte), puis `supabase/005_avis.sql` (avis des vendeuses), puis `supabase/006_menu_prive.sql` (menu lisible boutique par boutique, anciens liens).
+3. Récupère l'URL du projet et la clé `anon` dans **Project Settings > API**.
+
+## 4. Lancer l'appli
+
+```bash
+flutter run --dart-define=SUPABASE_URL=https://xxx.supabase.co --dart-define=SUPABASE_ANON_KEY=xxx
+```
+
+Ne mets jamais ces clés dans le code ni dans Git.
+
+## 5. Publier
+
+- **Android** : `flutter build appbundle --obfuscate --split-debug-info=build/symbols`
+- **iOS** : nécessite un Mac avec Xcode (ou un service cloud comme Codemagic) et un compte Apple Developer.
+
+## Structure
+
+```
+lib/
+  main.dart                 démarrage + Supabase
+  app/theme.dart            couleurs et textes (identiques à Figma)
+  app/router.dart           navigation à 4 onglets
+  shared/widgets/           composants réutilisables (barre de navigation…)
+  features/<écran>/         un dossier par fonctionnalité
+supabase/schema.sql         tables, index, sécurité (RLS), menu public
+```
