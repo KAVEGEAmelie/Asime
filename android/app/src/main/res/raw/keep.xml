@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La version finale retire les ressources qu'elle croit inutilisées :
+     l'icône des notifications n'est appelée que par son nom. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_notification"/>
