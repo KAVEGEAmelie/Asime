@@ -10,7 +10,7 @@
 <div class="couverture">
   <img src="../../assets/images/logo_asime.png" alt="Logo Asime">
   <h1>Asime — Cahier des charges</h1>
-  <div class="meta"><span class="puce">Version 2 · 3 novembre 2026</span> <span>@Amélie</span></div>
+  <div class="meta"><span class="puce">Version 2.1 · 7 novembre 2026</span> <span>@Amélie</span></div>
 </div>
 
 <div class="encadre info">
@@ -207,7 +207,7 @@
   <tr><th>Élément</th><th>Action</th><th>Résultat</th></tr>
   <tr><td>Titre + date</td><td>Toucher la date</td><td>Choisir un autre jour (calendrier). Par défaut : aujourd'hui. « Revenir à aujourd'hui » s'affiche sur un autre jour.</td></tr>
   <tr><td>Pastille « 3 900 F à encaisser »</td><td>Toucher</td><td>Filtre les commandes non soldées. <span class="nv">● MODIFIÉ</span> Placée sous le titre.</td></tr>
-  <tr><td>Bouton « Importer une commande du menu » <span class="nv">● NOUVEAU</span></td><td>Toucher</td><td>Ouvre l'import des paniers envoyés depuis le menu public (6.4). Aussi dans le menu … en haut.</td></tr>
+  <tr><td>Bouton « Importer une commande du menu » <span class="nv">● NOUVEAU</span></td><td>Toucher</td><td>Ouvre l'import des paniers envoyés depuis le menu public (6.4), avec le nombre de paniers en attente. Aussi dans le menu … en haut.</td></tr>
   <tr><td>Onglets « En attente · Prêtes · Livrées »</td><td>Toucher</td><td>Filtre par statut. Le chiffre = nombre de commandes. « Annulées » accessibles par le menu … en haut.</td></tr>
   <tr><td>Carte commande</td><td>Toucher</td><td>Ouvre le détail (6.2).</td></tr>
   <tr><td>Bouton « Marquer prête »</td><td>Toucher</td><td>Passe la commande à « Prête ». Sur une commande prête, le bouton devient « Marquer livrée ».</td></tr>
@@ -399,7 +399,7 @@
 <table>
   <tr><th>Élément</th><th>Action</th><th>Résultat</th></tr>
   <tr><td>Prénom</td><td>Modifier</td><td>Utilisé dans « Bonjour, [prénom] ».</td></tr>
-  <tr><td>Numéro de connexion</td><td>Modifier</td><td>Nouveau code SMS envoyé au nouveau numéro. (Pour l'instant affiché seulement, voir section 16.)</td></tr>
+  <tr><td>Numéro de connexion</td><td>Modifier</td><td>Nouveau code SMS envoyé au nouveau numéro. Le numéro WhatsApp de la boutique reste inchangé.</td></tr>
   <tr><td>Changer mon code PIN</td><td>Toucher</td><td>Ancien PIN, puis nouveau PIN deux fois (différent de l'ancien).</td></tr>
   <tr><td>Empreinte / Face ID</td><td>Interrupteur</td><td>Activer ou désactiver. Affiché seulement si le téléphone le permet.</td></tr>
   <tr><td>Exporter mes données</td><td>Toucher</td><td>Trois fichiers CSV (commandes, clientes, paiements) partagés par WhatsApp ou e-mail ; s'ouvrent directement dans Excel. Réservé à l'essai et à l'offre Pro.</td></tr>
@@ -409,11 +409,12 @@
 <h3>10.3 Notifications</h3>
 <table>
   <tr><th>Notification</th><th>Par défaut</th><th>Contenu</th></tr>
-  <tr><td>Commande reçue du menu</td><td>Activée</td><td>« Nouvelle commande de [prénom] · 1 500 F » (quand la cliente a envoyé son panier).</td></tr>
+  <tr><td>Commande reçue du menu</td><td>Activée</td><td>« Nouvelle commande de [prénom] · 1 500 F » (quand la cliente a envoyé son panier). <span class="nv">● MODIFIÉ</span> Vérifiée quand l'appli est ouverte ; une alerte appli fermée demanderait un service d'envoi (Firebase). La vendeuse reçoit de toute façon la commande sur WhatsApp.</td></tr>
   <tr><td>Résumé du soir</td><td>Activée</td><td>À 20h : « Aujourd'hui : 37 500 F · 4 commandes à encaisser ».</td></tr>
   <tr><td>Dettes anciennes</td><td>Activée</td><td>Le lundi : « 3 clientes te doivent depuis plus de 7 jours ».</td></tr>
   <tr><td>Fin d'abonnement</td><td>Toujours</td><td>3 jours avant et le jour de l'échéance.</td></tr>
 </table>
+<p><span class="nv">● MODIFIÉ</span> Le résumé et les dettes sont programmés sur le téléphone à partir des données locales, et marchent donc sans internet. Chaque notification s'active ou se coupe dans le Profil, sauf la fin d'abonnement. L'autorisation est demandée une seule fois, après la visite guidée. La cloche de l'Accueil liste ce qui demande une action : paniers à importer, dettes anciennes, offre qui se termine.</p>
 <h3>10.4 Abonnement</h3>
 <table>
   <tr><th>Offre</th><th>Prix</th><th>Contenu</th></tr>
@@ -433,7 +434,8 @@
   <tr><th>Élément</th><th>Résultat</th></tr>
   <tr><td>Donner mon avis <span class="nv">● NOUVEAU</span></td><td>Sujet (Une idée · Un problème · Ce que j'aime · Autre chose), message (1 000 caractères), note de 1 à 5 étoiles facultative, case « Tu peux me recontacter sur WhatsApp ». Puis « Merci beaucoup ! ». Les avis arrivent dans Supabase (table <code>avis</code>) avec la boutique, la version de l'appli et le téléphone ; une case « traité » sert au suivi. 10 avis par heure au plus.</td></tr>
   <tr><td>Revoir le guide de l'appli <span class="nv">● NOUVEAU</span></td><td>Relance la visite guidée (section 4.6) depuis l'Accueil.</td></tr>
-  <tr><td>Contacter le support</td><td>Ouvre WhatsApp vers le numéro du support Asime (numéro à fournir).</td></tr>
+  <tr><td>Contacter le support</td><td>Ouvre WhatsApp vers le numéro du support Asime. Ligne masquée tant que le numéro n'est pas fourni.</td></tr>
+  <tr><td>Questions fréquentes</td><td>Réponses aux questions les plus courantes (hors ligne, commandes du menu, relances, PIN oublié, changement de téléphone, fin de l'essai).</td></tr>
   <tr><td>Conditions et confidentialité</td><td>Ouvre <code>asime.tg/conditions</code>.</td></tr>
   <tr><td>Version</td><td>Numéro de version de l'appli.</td></tr>
 </table>
@@ -484,7 +486,7 @@
 <h3>12.3 Performance</h3>
 <table>
   <tr><th>Indicateur</th><th>Objectif</th></tr>
-  <tr><td>Taille de l'appli téléchargée</td><td>&lt; 15 Mo (mesuré le 3 novembre : environ 11 Mo)</td></tr>
+  <tr><td>Taille de l'appli téléchargée</td><td>&lt; 15 Mo (estimé le 3 novembre : environ 11 Mo, à confirmer sur le Play Store)</td></tr>
   <tr><td>Ouverture jusqu'à l'Accueil</td><td>&lt; 2 s sur un Android à 2 Go de RAM (hors animation d'ouverture)</td></tr>
   <tr><td>Changement d'onglet</td><td>Instantané (&lt; 100 ms)</td></tr>
   <tr><td>Enregistrement d'une commande</td><td>&lt; 300 ms (local)</td></tr>
@@ -504,6 +506,7 @@
   <li>Limites anti-abus : 3 SMS par heure et par numéro, 5 essais de code (dans l'appli, et à activer aussi dans Supabase).</li>
   <li>Sauvegarde automatique quotidienne de la base, conservée 7 jours minimum.</li>
   <li>Code compilé avec obfuscation (<code>--obfuscate</code>).</li>
+  <li><span class="nv">● NOUVEAU</span> Sauvegarde automatique Android désactivée : les données des clientes ne partent pas dans le cloud du téléphone.</li>
 </ul>
 <h3>12.5 Données personnelles</h3>
 <ul>
@@ -563,8 +566,8 @@
   <li>8 vendeuses sur 10 disent qu'elles continueraient à l'utiliser.</li>
 </ul>
 
-<h2 class="saut">16. État d'avancement au 3 novembre 2026 <span class="nv">● NOUVEAU</span></h2>
-<p>L'appli mobile est complète pour l'essentiel et testée sur un Infinix (Android 16). Ce qui reste concerne surtout le menu public, les vrais SMS et la mise sur les stores.</p>
+<h2 class="saut">16. État d'avancement au 7 novembre 2026 <span class="nv">● NOUVEAU</span></h2>
+<p>L'appli mobile est complète pour l'essentiel et testée sur un Infinix (Android 16). Ce qui reste concerne surtout la mise en ligne du menu, les vrais SMS, le paiement Pro et les stores.</p>
 <table>
   <tr><th>Partie</th><th>État</th><th>Détail</th></tr>
   <tr><td>Inscription, connexion, PIN, empreinte</td><td><span class="puce feuille">Fait</span></td><td>Testé sur téléphone avec le numéro de test Supabase.</td></tr>
@@ -575,12 +578,13 @@
   <tr><td>Image de statut, code QR</td><td><span class="puce feuille">Fait</span></td><td>Section 7.4.</td></tr>
   <tr><td>Profil complet, export, suppression du compte, avis</td><td><span class="puce feuille">Fait</span></td><td>Section 10, sauf les points ci-dessous.</td></tr>
   <tr><td>Limites de l'offre Gratuite</td><td><span class="puce feuille">Fait</span></td><td>Fenêtre « Passe à Pro » ; le paiement reste à faire.</td></tr>
-  <tr><td>Sécurité du menu public (fichier 006)</td><td><span class="puce mangue">À appliquer</span></td><td>Prêt et testé ; à coller dans Supabase.</td></tr>
-  <tr><td>Menu public (site web)</td><td><span class="puce piment">À faire</span></td><td>Section 9 ; avec la page des conditions et de confidentialité.</td></tr>
+  <tr><td>Sécurité du menu public (fichier 006)</td><td><span class="puce feuille">Fait</span></td><td>Appliqué sur Supabase et vérifié : la liste des boutiques est fermée.</td></tr>
+  <tr><td>Notifications, questions fréquentes</td><td><span class="puce feuille">Fait</span></td><td>Rappels programmés et vérifiés sur téléphone en version finale ; affichage réel à confirmer.</td></tr>
+  <tr><td>Changer le numéro de connexion</td><td><span class="puce mangue">À vérifier</span></td><td>Écran prêt ; à essayer une fois les vrais SMS branchés.</td></tr>
+  <tr><td>Menu public (site web)</td><td><span class="puce mangue">À mettre en ligne</span></td><td>Site construit (section 9, conditions provisoires comprises) ; déploiement Vercel et test d'une vraie commande à finir.</td></tr>
   <tr><td>Vrais SMS</td><td><span class="puce piment">À faire</span></td><td>Fournisseur SMS à brancher dans Supabase (payant). Aujourd'hui, seul le numéro de test reçoit un code.</td></tr>
-  <tr><td>Notifications</td><td><span class="puce piment">À faire</span></td><td>Section 10.3.</td></tr>
   <tr><td>Paiement de l'abonnement (FedaPay)</td><td><span class="puce piment">À faire</span></td><td>Prix de Pro à fixer d'abord.</td></tr>
-  <tr><td>Changer le numéro de connexion, contacter le support</td><td><span class="puce piment">À faire</span></td><td>Numéro du support à fournir.</td></tr>
+  <tr><td>Contacter le support</td><td><span class="puce mangue">En attente</span></td><td>Numéro du support à fournir.</td></tr>
   <tr><td>Domaine, stores, démarches</td><td><span class="puce piment">À faire</span></td><td>Réserver <code>asime.tg</code>, compte Google Play et clé de signature, vérification iPhone (Mac nécessaire), IPDCP, marque Asime à l'OAPI, sauvegardes Supabase.</td></tr>
   <tr><td>Test avec 10 vendeuses, test de charge</td><td><span class="puce">À venir</span></td><td>Section 15.</td></tr>
 </table>
