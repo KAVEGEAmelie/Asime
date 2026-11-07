@@ -10,8 +10,14 @@ const bricolage = localFont({
   display: "swap",
 });
 
+// Adresse publique du site : celle que Vercel donne au domaine de production
+// (asime-mocha.vercel.app aujourd'hui, asime.tg une fois le domaine branché).
+const adresseSite = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "https://asime.tg";
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://asime.tg"),
+  metadataBase: new URL(adresseSite),
   title: { default: "Asime", template: "%s · Asime" },
   description: "Commande en ligne chez ta vendeuse, puis envoie ta commande sur WhatsApp.",
 };

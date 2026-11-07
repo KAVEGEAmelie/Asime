@@ -1,12 +1,13 @@
 /// Liens externes de l'appli.
 class Liens {
-  static final conditions = Uri.parse('https://asime.tg/conditions');
+  static final conditions = Uri.parse('https://$domaineMenu/conditions');
 
   /// Numéro WhatsApp du support (ex. +22890000000). Vide : la ligne n'apparaît pas dans le Profil.
   static const supportWhatsApp = '';
 
   /// Domaine du menu public (à changer ici seulement si le domaine change).
-  static const domaineMenu = 'asime.tg';
+  /// Provisoire : l'adresse Vercel, en attendant le domaine asime.tg.
+  static const domaineMenu = 'asime-mocha.vercel.app';
 
   /// Lien du menu à afficher, ex. « asime.tg/crepes-afi ».
   static String menuAffiche(String slug) => '$domaineMenu/$slug';
