@@ -53,3 +53,4 @@ app.*.map.json
 .env.*
 *.sqlite
 *.sqlite-*
+android/.kotlin/
