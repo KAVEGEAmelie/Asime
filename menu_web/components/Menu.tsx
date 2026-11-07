@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import {
+  adresseEnvoyee,
   type Finalisation,
   fcfa,
+  livraisonComplete,
   lienWhatsApp,
   messageErreur,
   messageWhatsApp,
@@ -206,11 +208,32 @@ function Finaliser({
   onEnvoyee: () => void;
 }) {
   // Le prénom est retenu pour la prochaine commande (cette fenêtre ne s'ouvre que dans le navigateur).
-  const [f, setF] = useState<Finalisation>(() => ({ prenom: lirePrenom(), remise: "retrait", adresse: "", note: "" }));
+  const [f, setF] = useState<Finalisation>(() => ({
+    prenom: lirePrenom(),
+    remise: "retrait",
+    adresse: "",
+    note: "",
+    position: null,
+  }));
+  const [gps, setGps] = useState<"repos" | "recherche" | "refus" | "indisponible">("repos");
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
 
-  const pret = f.prenom.trim().length > 0 && (f.remise === "retrait" || f.adresse.trim().length > 0);
+  const pret = f.prenom.trim().length > 0 && livraisonComplete(f);
+
+  /** Position GPS du téléphone de la cliente (le navigateur demande son accord). */
+  function localiser() {
+    if (!navigator.geolocation) return setGps("indisponible");
+    setGps("recherche");
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setF((avant) => ({ ...avant, position: { lat: p.coords.latitude, lng: p.coords.longitude } }));
+        setGps("repos");
+      },
+      (e) => setGps(e.code === e.PERMISSION_DENIED ? "refus" : "indisponible"),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+    );
+  }
 
   async function envoyer() {
     setOccupe(true);
@@ -228,7 +251,7 @@ function Finaliser({
           p_slug: boutique.slug,
           p_prenom: f.prenom.trim(),
           p_remise: f.remise,
-          p_adresse: f.remise === "livraison" ? f.adresse.trim() : null,
+          p_adresse: adresseEnvoyee(f),
           p_note: f.note.trim() || null,
           p_articles: lignes.map((l) => ({ produit_id: l.id, quantite: l.quantite })),
         }),
@@ -295,6 +318,29 @@ function Finaliser({
               value={f.adresse}
               onChange={(e) => setF({ ...f, adresse: e.target.value })}
             />
+            <div className="position">
+              {f.position ? (
+                <>
+                  <span className="position-ok">📍 Position ajoutée</span>
+                  <button type="button" className="lien" onClick={() => setF({ ...f, position: null })}>
+                    Retirer
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="bouton secondaire" onClick={localiser} disabled={gps === "recherche"}>
+                  {gps === "recherche" ? "Recherche de ta position…" : "📍 Envoyer ma position"}
+                </button>
+              )}
+            </div>
+            {gps === "refus" && (
+              <p className="aide">Position refusée. Autorise la localisation pour ce site, ou écris ton quartier.</p>
+            )}
+            {gps === "indisponible" && (
+              <p className="aide">Position introuvable. Active la localisation du téléphone, ou écris ton quartier.</p>
+            )}
+            {!f.position && gps === "repos" && (
+              <p className="aide">La vendeuse recevra un lien vers la carte pour te livrer plus facilement.</p>
+            )}
           </>
         )}
 

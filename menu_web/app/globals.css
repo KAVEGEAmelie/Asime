@@ -116,6 +116,11 @@ input[type="text"]:focus, textarea:focus { border-color: var(--bissap); }
 .choix { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .choix button { padding: 12px; border-radius: 14px; background: #fff; border: 1px solid var(--ligne); font-weight: 700; }
 .choix button[aria-pressed="true"] { background: var(--bissap); color: #fff; border-color: var(--bissap); }
+.position { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.position .bouton { min-height: 46px; font-size: 15px; }
+.position-ok { font-weight: 800; color: var(--feuille); }
+.lien { color: var(--bissap); font-weight: 700; text-decoration: underline; padding: 6px; }
+.aide { color: var(--gris); font-size: 13px; margin-top: 6px; }
 .erreur { color: var(--piment); font-weight: 700; margin-top: 10px; }
 .actions { display: grid; gap: 8px; margin-top: 16px; }
 

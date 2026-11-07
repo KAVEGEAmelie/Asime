@@ -11,12 +11,34 @@ export const fcfa = (montant: number) => `${milliers(montant)} F`;
 
 export type LigneCommande = { nom: string; prix: number; quantite: number };
 
+export type Position = { lat: number; lng: number };
+
 export type Finalisation = {
   prenom: string;
   remise: "retrait" | "livraison";
   adresse: string;
   note: string;
+  /** Position GPS de la cliente pour la livraison (facultative). */
+  position: Position | null;
 };
+
+/** Lien Google Maps vers la position (s'ouvre aussi dans les autres cartes). */
+export function lienCarte(p: Position): string {
+  return `https://maps.google.com/?q=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
+}
+
+/** Livraison possible avec un quartier, une position, ou les deux. */
+export function livraisonComplete(f: Finalisation): boolean {
+  return f.remise === "retrait" || f.adresse.trim().length > 0 || f.position !== null;
+}
+
+/** Adresse enregistrée avec la commande : « Tokoin · https://maps… » (200 caractères max). */
+export function adresseEnvoyee(f: Finalisation): string | null {
+  if (f.remise !== "livraison") return null;
+  const quartier = f.adresse.trim().slice(0, 120);
+  if (!f.position) return quartier;
+  return `${quartier || "Position GPS"} · ${lienCarte(f.position)}`;
+}
 
 export function totalDe(lignes: LigneCommande[]): number {
   return lignes.reduce((total, l) => total + l.prix * l.quantite, 0);
@@ -30,12 +52,15 @@ export function totalDe(lignes: LigneCommande[]): number {
  */
 export function messageWhatsApp(boutique: string, lignes: LigneCommande[], f: Finalisation, numero: string): string {
   const articles = lignes.map((l) => `${l.quantite} × ${l.nom} (${fcfa(l.prix * l.quantite)})`);
-  const remise = f.remise === "livraison" ? `Livraison à ${f.adresse.trim()}` : "Je passe la récupérer";
+  const lieu = f.adresse.trim() || "ma position";
+  const remise = f.remise === "livraison" ? `Livraison à ${lieu}` : "Je passe la récupérer";
+  const position = f.remise === "livraison" && f.position ? [`📍 Ma position : ${lienCarte(f.position)}`] : [];
   return [
     `Bonjour ${boutique} ! Je voudrais commander :`,
     ...articles,
     `Total : ${fcfa(totalDe(lignes))}`,
     `${remise} — ${f.prenom.trim()}`,
+    ...position,
     ...(f.note.trim() ? [`Note : ${f.note.trim()}`] : []),
     `Commande n° ${numero}`,
   ].join("\n");

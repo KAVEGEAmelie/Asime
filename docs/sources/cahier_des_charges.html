@@ -229,6 +229,7 @@
   <tr><td>Nom de la cliente</td><td>Toucher</td><td>Ouvre sa fiche.</td></tr>
   <tr><td>Icône WhatsApp</td><td>Toucher</td><td>Ouvre la conversation avec la cliente.</td></tr>
   <tr><td>Icône téléphone</td><td>Toucher</td><td>Appelle la cliente.</td></tr>
+  <tr><td>Icône itinéraire <span class="nv">● NOUVEAU</span></td><td>Toucher</td><td>Visible si la cliente a envoyé sa position depuis le menu : ouvre l'itinéraire dans l'appli de cartes. L'adresse s'affiche sans le lien (« Tokoin »).</td></tr>
   <tr><td>Frise de statut</td><td>Toucher une étape</td><td>Change le statut (En attente → Prête → Livrée).</td></tr>
   <tr><td>Note de la commande</td><td>—</td><td>Affichée dans un encadré mangue (ex. « Livrer avant 18h »).</td></tr>
   <tr><td>Bouton « Encaisser »</td><td>Toucher</td><td>Enregistre un paiement sur cette commande (8.4), montant pré-rempli avec le reste dû.</td></tr>
@@ -365,7 +366,8 @@
 <table>
   <tr><th>Champ</th><th>Obligatoire</th><th>Règle</th></tr>
   <tr><td>Ton prénom</td><td>Oui</td><td>1 à 40 caractères.</td></tr>
-  <tr><td>Retrait ou livraison</td><td>Oui</td><td>Livraison : quartier ou adresse obligatoire.</td></tr>
+  <tr><td>Retrait ou livraison</td><td>Oui</td><td>Livraison : quartier ou adresse, ou position GPS (au moins l'un des deux).</td></tr>
+  <tr><td>Envoyer ma position <span class="nv">● NOUVEAU</span></td><td>Non</td><td>Bouton « 📍 Envoyer ma position » (livraison) : le téléphone de la cliente donne sa position, avec son accord. Le message WhatsApp et la commande contiennent un lien Google Maps vers chez elle.</td></tr>
   <tr><td>Note</td><td>Non</td><td>200 caractères.</td></tr>
 </table>
 <p>Le bouton « Envoyer sur WhatsApp » enregistre le panier sur le serveur (qui recalcule les prix et donne le numéro court), puis ouvre WhatsApp vers le numéro de la boutique avec ce message pré-rempli :</p>

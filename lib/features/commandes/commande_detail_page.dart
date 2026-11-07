@@ -239,8 +239,9 @@ class _CarteCliente extends StatelessWidget {
   Widget build(BuildContext context) {
     final remise = [
       libellesRemise[commande.remise],
-      if (commande.adresse != null) commande.adresse,
+      if (commande.adresse != null) adresseLisible(commande.adresse!),
     ].join(' · ');
+    final carte = lienCarte(commande.adresse);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: AppColors.blanc, borderRadius: BorderRadius.circular(22)),
@@ -260,6 +261,13 @@ class _CarteCliente extends StatelessWidget {
               ),
             ),
           ),
+          // Position GPS envoyée par la cliente depuis le menu : itinéraire dans l'appli de cartes.
+          if (carte != null)
+            IconButton(
+              onPressed: () => launchUrl(carte, mode: LaunchMode.externalApplication),
+              tooltip: 'Itinéraire',
+              icon: const Icon(Icons.directions_outlined, color: AppColors.mangueTexte),
+            ),
           if (cliente?.telephone != null) ...[
             IconButton(
               onPressed: () => launchUrl(Liens.whatsapp('', numero: cliente!.telephone), mode: LaunchMode.externalApplication),

@@ -37,4 +37,13 @@ void main() {
     expect(message, contains('+228 90 00 00 00'));
     expect(message, isNot(contains('[')));
   });
+
+  test('adresse de livraison avec position GPS du menu', () {
+    const adresse = 'Tokoin · https://maps.google.com/?q=6.137778,1.212222';
+    expect(adresseLisible(adresse), 'Tokoin');
+    expect(adresseLisible('Position GPS · https://maps.google.com/?q=6.1,1.2'), 'Position GPS');
+    expect(lienCarte(adresse).toString(), 'https://maps.google.com/?q=6.137778,1.212222');
+    expect(lienCarte('Bè, près du marché'), isNull);
+    expect(adresseLisible('Bè, près du marché'), 'Bè, près du marché');
+  });
 }

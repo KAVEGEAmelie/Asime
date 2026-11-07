@@ -67,3 +67,18 @@ String lienDepuisNom(String nom) {
   final lien = mots.join('-');
   return lien.length > 40 ? lien.substring(0, 40).replaceAll(RegExp(r'-+$'), '') : lien;
 }
+
+final _lien = RegExp(r'https?://\S+');
+
+/// Lien de carte joint à une adresse de livraison par le menu public
+/// (« Tokoin · https://maps.google.com/?q=… »), ou null.
+Uri? lienCarte(String? adresse) {
+  final trouve = _lien.firstMatch(adresse ?? '');
+  return trouve == null ? null : Uri.tryParse(trouve[0]!);
+}
+
+/// L'adresse sans le lien de carte, pour l'affichage : « Tokoin · https://… » → « Tokoin ».
+String adresseLisible(String adresse) {
+  final texte = adresse.replaceAll(_lien, '').replaceAll(RegExp(r'[\s·]+$'), '').trim();
+  return texte.isEmpty ? 'Position GPS' : texte;
+}

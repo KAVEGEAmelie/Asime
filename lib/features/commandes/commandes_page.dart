@@ -226,7 +226,8 @@ class CarteCommande extends StatelessWidget {
     final cliente = donnees.cliente(commande.clienteId);
     final lignes = donnees.lignesDe(commande.id);
     final suivant = CommandesDepot.statutSuivant(commande.statut);
-    final remise = [libellesRemise[commande.remise], if (commande.adresse != null) commande.adresse].join(' ');
+    final remise =
+        [libellesRemise[commande.remise], if (commande.adresse != null) adresseLisible(commande.adresse!)].join(' ');
 
     final carte = Material(
       color: AppColors.blanc,

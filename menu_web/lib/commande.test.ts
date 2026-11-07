@@ -1,7 +1,16 @@
 // Lancer avec : npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fcfa, lienWhatsApp, messageErreur, messageWhatsApp, milliers, totalDe } from "./commande.ts";
+import {
+  adresseEnvoyee,
+  fcfa,
+  lienWhatsApp,
+  livraisonComplete,
+  messageErreur,
+  messageWhatsApp,
+  milliers,
+  totalDe,
+} from "./commande.ts";
 
 const lignes = [
   { nom: "Crêpe chocolat", prix: 1000, quantite: 2 },
@@ -16,7 +25,7 @@ test("montants avec espace insécable", () => {
 });
 
 test("message WhatsApp d'une livraison (cahier §9.2)", () => {
-  const m = messageWhatsApp("Les Crêpes d'Afi", lignes, { prenom: " Kossiwa ", remise: "livraison", adresse: "Tokoin", note: "" }, "A7K2");
+  const m = messageWhatsApp("Les Crêpes d'Afi", lignes, { prenom: " Kossiwa ", remise: "livraison", adresse: "Tokoin", note: "", position: null }, "A7K2");
   assert.equal(
     m,
     [
@@ -31,7 +40,7 @@ test("message WhatsApp d'une livraison (cahier §9.2)", () => {
 });
 
 test("retrait avec note", () => {
-  const m = messageWhatsApp("Afi", lignes, { prenom: "Ama", remise: "retrait", adresse: "", note: "sans sucre" }, "B3XM");
+  const m = messageWhatsApp("Afi", lignes, { prenom: "Ama", remise: "retrait", adresse: "", note: "sans sucre", position: null }, "B3XM");
   assert.match(m, /Je passe la récupérer — Ama\nNote : sans sucre\nCommande n° B3XM$/);
 });
 
@@ -42,4 +51,15 @@ test("lien wa.me vers le numéro de la boutique", () => {
 test("erreurs du serveur en mots simples", () => {
   assert.match(messageErreur("commandes_indisponibles"), /ne prend plus de commandes/);
   assert.match(messageErreur("quelque chose d'inconnu"), /Vérifie ta connexion/);
+});
+
+test("livraison avec position GPS", () => {
+  const position = { lat: 6.137778, lng: 1.212222 };
+  const f = { prenom: "Afi", remise: "livraison" as const, adresse: "", note: "", position };
+  assert.ok(livraisonComplete(f));
+  assert.ok(!livraisonComplete({ ...f, position: null }));
+  assert.equal(adresseEnvoyee(f), "Position GPS · https://maps.google.com/?q=6.137778,1.212222");
+  assert.equal(adresseEnvoyee({ ...f, adresse: "Tokoin" }), "Tokoin · https://maps.google.com/?q=6.137778,1.212222");
+  const m = messageWhatsApp("Afi", lignes, f, "C9QT");
+  assert.match(m, /Livraison à ma position — Afi\n📍 Ma position : https:\/\/maps\.google\.com\/\?q=6\.137778,1\.212222\n/);
 });

@@ -269,7 +269,7 @@ class _CartePanier extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final remise = panier.remise == 'livraison'
-        ? 'Livraison${panier.adresse == null ? '' : ' à ${panier.adresse}'}'
+        ? 'Livraison${panier.adresse == null ? '' : ' à ${adresseLisible(panier.adresse!)}'}'
         : 'Retrait';
     return Container(
       padding: const EdgeInsets.all(16),
