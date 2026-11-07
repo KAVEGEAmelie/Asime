@@ -11,10 +11,13 @@ import '../../shared/format.dart';
 import '../../shared/widgets/elements.dart';
 import '../catalogue/choisir_photo.dart';
 import '../connexion/connexion.dart';
+import '../notifications/notifications.dart';
 import '../visite/visite_guidee.dart';
 import 'avis_page.dart';
+import 'changer_numero_page.dart';
 import 'changer_pin_page.dart';
 import 'export.dart';
+import 'questions_page.dart';
 import 'logo_boutique.dart';
 import 'message_relance_page.dart';
 import 'modifier_champ.dart';
@@ -335,7 +338,12 @@ class _ProfilPageState extends State<ProfilPage> {
                         enregistrer: _champ('prenom')),
                   ),
                   if (numeroConnexion != null)
-                    _Ligne(icone: Icons.sim_card_outlined, titre: 'Numéro de connexion', valeur: telephone(numeroConnexion)),
+                    _Ligne(
+                      icone: Icons.sim_card_outlined,
+                      titre: 'Numéro de connexion',
+                      valeur: telephone(numeroConnexion),
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangerNumeroPage())),
+                    ),
                   _Ligne(
                     icone: Icons.pin_outlined,
                     titre: 'Changer mon code PIN',
@@ -365,6 +373,26 @@ class _ProfilPageState extends State<ProfilPage> {
                   ),
                 ]),
               ),
+
+              // ---------- 10.3 Notifications ----------
+              const _Titre('Notifications'),
+              _Carte([
+                for (final (cle, titre, detail) in const [
+                  (Notifications.cleCommandes, 'Commande reçue du menu', 'Quand une cliente envoie son panier'),
+                  (Notifications.cleResume, 'Résumé du soir', 'À 20h : ta caisse et ce qu\'il reste à encaisser'),
+                  (Notifications.cleDettes, 'Dettes anciennes', 'Le lundi : qui te doit depuis plus de 7 jours'),
+                ])
+                  SwitchListTile(
+                    value: Notifications.instance.active(cle),
+                    activeTrackColor: AppColors.feuille,
+                    title: Text(titre, style: AppText.fort),
+                    subtitle: Text(detail, style: AppText.petit),
+                    onChanged: (v) async {
+                      await Notifications.instance.changer(cle, v);
+                      setState(() {});
+                    },
+                  ),
+              ]),
 
               // ---------- 10.4 Abonnement ----------
               const _Titre('Abonnement'),
@@ -429,6 +457,20 @@ class _ProfilPageState extends State<ProfilPage> {
                   titre: 'Donner mon avis',
                   valeur: 'Une idée, un problème, ce que tu aimes',
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AvisPage())),
+                ),
+                if (Liens.supportWhatsApp.isNotEmpty)
+                  _Ligne(
+                    icone: Icons.support_agent_rounded,
+                    titre: 'Contacter le support',
+                    onTap: () => launchUrl(
+                      Liens.whatsapp('Bonjour ! J\'ai besoin d\'aide avec Asime.', numero: Liens.supportWhatsApp),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                  ),
+                _Ligne(
+                  icone: Icons.help_outline_rounded,
+                  titre: 'Questions fréquentes',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuestionsPage())),
                 ),
                 _Ligne(icone: Icons.explore_outlined, titre: 'Revoir le guide de l\'appli', onTap: _revoirGuide),
                 _Ligne(

@@ -25,9 +25,11 @@ import 'package:asime/features/commandes/commandes_page.dart';
 import 'package:asime/features/connexion/connexion.dart';
 import 'package:asime/features/intro/intro_animee.dart';
 import 'package:asime/features/profil/avis_page.dart';
+import 'package:asime/features/profil/changer_numero_page.dart';
 import 'package:asime/features/profil/changer_pin_page.dart';
 import 'package:asime/features/profil/message_relance_page.dart';
 import 'package:asime/features/profil/profil_page.dart';
+import 'package:asime/features/profil/questions_page.dart';
 import 'package:asime/shared/widgets/nav_bar.dart';
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
@@ -221,6 +223,8 @@ void main() {
   testWidgets('11 Message de relance', (t) => ecran(t, '11_relance', const MessageRelancePage()));
   testWidgets('12 Changer PIN', (t) => ecran(t, '12_pin', const ChangerPinPage()));
   testWidgets('13 Donner mon avis', (t) => ecran(t, '13_avis', const AvisPage()));
+  testWidgets('16 Changer de numéro', (t) => ecran(t, '16_numero', const ChangerNumeroPage()));
+  testWidgets('17 Questions fréquentes', (t) => ecran(t, '17_questions', const QuestionsPage()));
   testWidgets('14 Image de statut', (t) => ecran(t, '14_image_statut', const ImageStatutPage()));
   testWidgets('15 Animation d\'ouverture (fin)', (t) async {
     t.view.physicalSize = _taille * 2;

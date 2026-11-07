@@ -9,6 +9,7 @@ import '../../shared/format.dart';
 import '../../shared/widgets/elements.dart';
 import 'commande_detail_page.dart';
 import 'commandes_depot.dart';
+import '../notifications/notifications.dart';
 import 'import_menu.dart';
 
 /// Écran 6.1 — commandes du jour et leur suivi.
@@ -133,7 +134,12 @@ class _CommandesPageState extends State<CommandesPage> {
                   OutlinedButton.icon(
                     onPressed: () => ouvrirImportMenu(context),
                     icon: const Icon(Icons.shopping_basket_outlined, size: 20),
-                    label: const Text('Importer une commande du menu'),
+                    // Compteur des paniers envoyés depuis le menu, pas encore importés.
+                    label: ValueListenableBuilder<int>(
+                      valueListenable: Notifications.instance.paniers,
+                      builder: (_, nombre, __) =>
+                          Text(nombre > 0 ? 'Importer une commande du menu · $nombre' : 'Importer une commande du menu'),
+                    ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.bissap,
                       backgroundColor: AppColors.blanc,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -10,6 +11,7 @@ import 'data/synchro.dart';
 import 'features/connexion/coffre.dart';
 import 'features/connexion/connexion.dart';
 import 'features/intro/intro_animee.dart';
+import 'features/notifications/notifications.dart';
 
 /// Les clés ne sont JAMAIS écrites dans le code.
 /// Lancer avec : flutter run --dart-define-from-file=env.json
@@ -18,6 +20,23 @@ const _supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Erreur imprévue d'affichage en production : un message clair au lieu d'une zone grise.
+  if (kReleaseMode) {
+    ErrorWidget.builder = (_) => const Material(
+          color: AppColors.creme,
+          child: Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'Cette partie n\'a pas pu s\'afficher. Reviens en arrière et réessaie.',
+                textAlign: TextAlign.center,
+                style: AppText.corps,
+              ),
+            ),
+          ),
+        );
+  }
 
   if (_supabaseUrl.isEmpty || _supabaseAnonKey.isEmpty) {
     runApp(const _ClesManquantes());
@@ -41,6 +60,8 @@ Future<void> _preparer() async {
   Synchro.instance.demarrer();
   // Offre à jour pour les limites de l'offre Gratuite (sans attendre le réseau).
   if (Connexion.instance.boutique != null) Connexion.instance.abonnement();
+  Synchro.instance.apresSynchro = Notifications.instance.verifierPaniers;
+  await Notifications.instance.demarrer();
 }
 
 /// Affiche l'animation d'ouverture, puis l'appli quand les deux sont prêtes.

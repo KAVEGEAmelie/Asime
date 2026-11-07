@@ -10,6 +10,7 @@ import '../../shared/widgets/elements.dart';
 import '../abonnement/limites.dart';
 import '../clientes/clientes_depot.dart';
 import '../connexion/connexion.dart';
+import '../notifications/notifications.dart';
 import 'commande_detail_page.dart';
 import 'commandes_depot.dart';
 
@@ -41,6 +42,21 @@ class PanierMenu {
   final bool importe;
   final DateTime envoyeLe;
   final List<Article> articles;
+}
+
+/// Paniers de ces 7 derniers jours pas encore dans l'appli. Lève une erreur sans réseau.
+Future<List<PanierMenu>> paniersAImporter() async {
+  final depuis = DateTime.now().toUtc().subtract(const Duration(days: 7)).toIso8601String();
+  final lignes = await Supabase.instance.client
+      .from('paniers_menu')
+      .select()
+      .isFilter('commande_id', null)
+      .gte('created_at', depuis)
+      .order('created_at', ascending: false)
+      .limit(50);
+  // Un panier importé garde son numéro : il n'est plus proposé, même si le serveur ne le sait pas encore.
+  final deja = {for (final c in Donnees.instance.actuel.commandes) if (c.numero != null) c.numero!};
+  return [for (final l in lignes) PanierMenu.depuis(l)]..removeWhere((p) => deja.contains(p.numero));
 }
 
 /// « Importer une commande du menu » : retrouve les paniers envoyés et crée la commande en un toucher.
@@ -87,18 +103,8 @@ class _ImportMenuState extends State<_ImportMenu> {
   Future<void> _charger() async {
     setState(() => _erreur = null);
     try {
-      final depuis = DateTime.now().toUtc().subtract(const Duration(days: 7)).toIso8601String();
-      final lignes = await _supabase
-          .from('paniers_menu')
-          .select()
-          .isFilter('commande_id', null)
-          .gte('created_at', depuis)
-          .order('created_at', ascending: false)
-          .limit(50);
-      final deja = _dejaImportes;
-      if (mounted) {
-        setState(() => _paniers = [for (final l in lignes) PanierMenu.depuis(l)]..removeWhere((p) => deja.contains(p.numero)));
-      }
+      final paniers = await paniersAImporter();
+      if (mounted) setState(() => _paniers = paniers);
     } catch (e) {
       debugPrint('Paniers non chargés : $e');
       if (mounted) setState(() => _erreur = 'Il faut internet pour retrouver les paniers du menu.');
@@ -181,6 +187,7 @@ class _ImportMenuState extends State<_ImportMenu> {
       // Sans réseau : le panier reste masqué grâce au numéro de la commande.
       debugPrint('Panier non marqué : $e');
     }
+    await Notifications.instance.verifierPaniers();
   }
 
   @override

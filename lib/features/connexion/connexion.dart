@@ -10,6 +10,7 @@ import '../../data/base_locale.dart';
 import '../../data/photos.dart';
 import '../../data/synchro.dart';
 import '../../shared/format.dart';
+import '../notifications/notifications.dart';
 import 'coffre.dart';
 
 /// Où en est la vendeuse dans le parcours de connexion (cahier §4).
@@ -31,7 +32,7 @@ class ErreurConnexion implements Exception {
 
 String messageErreur(Object e) {
   if (e is ErreurConnexion) return e.message;
-  if (e is AuthRetryableFetchException || e is SocketException) {
+  if (e is AuthRetryableFetchException || e is IOException || _erreurReseau(e)) {
     return 'Pas de connexion internet. Réessaie quand tu as du réseau.';
   }
   if (e is AuthException && e.statusCode == '429') return 'Trop de demandes. Réessaie dans quelques minutes.';
@@ -40,6 +41,12 @@ String messageErreur(Object e) {
   }
   debugPrint('Erreur inattendue : $e');
   return 'Une erreur est survenue. Réessaie.';
+}
+
+/// Les requêtes vers la base échouent sans réseau avec une erreur du client HTTP.
+bool _erreurReseau(Object e) {
+  final texte = e.toString();
+  return texte.contains('ClientException') || texte.contains('SocketException') || texte.contains('Failed host lookup');
 }
 
 /// État de connexion de l'appli. Le routeur l'écoute pour choisir l'écran.
@@ -123,6 +130,12 @@ class Connexion extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Envoie un code à 6 chiffres. 3 envois maximum par heure (cahier §12.4).
   Future<void> envoyerCode(String numero) async {
+    await _avecLimiteSms(() => _supabase.auth.signInWithOtp(phone: numero));
+    telephone = numero;
+  }
+
+  /// 3 SMS par heure au plus (cahier §12.4), quel que soit le parcours.
+  Future<void> _avecLimiteSms(Future<void> Function() envoi) async {
     final ilYaUneHeure = DateTime.now().subtract(const Duration(hours: 1));
     final envois = (_prefs.getStringList('envois_sms') ?? [])
         .map(DateTime.parse)
@@ -133,11 +146,10 @@ class Connexion extends ChangeNotifier with WidgetsBindingObserver {
       throw ErreurConnexion('Tu as demandé trop de codes. Réessaie dans $attente min.');
     }
 
-    await _supabase.auth.signInWithOtp(phone: numero);
+    await envoi();
 
     envois.add(DateTime.now());
     await _prefs.setStringList('envois_sms', envois.map((d) => d.toIso8601String()).toList());
-    telephone = numero;
   }
 
   /// Fin du blocage après 5 codes faux, ou null.
@@ -345,6 +357,27 @@ class Connexion extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// Étape 1 du changement de numéro : un code SMS part vers le nouveau numéro.
+  Future<void> demanderChangementNumero(String numero) async {
+    try {
+      await _avecLimiteSms(() => _supabase.auth.updateUser(UserAttributes(phone: numero)));
+    } on AuthException catch (e) {
+      if (e.code == 'phone_exists') throw const ErreurConnexion('Ce numéro a déjà un compte Asime.');
+      rethrow;
+    }
+  }
+
+  /// Étape 2 : le code reçu confirme le nouveau numéro.
+  Future<void> confirmerChangementNumero(String numero, String code) async {
+    try {
+      await _supabase.auth.verifyOTP(type: OtpType.phoneChange, phone: numero, token: code);
+    } on AuthException catch (e) {
+      if (e.statusCode == null) rethrow; // pas de réseau
+      throw const ErreurConnexion('Code incorrect.');
+    }
+    notifyListeners();
+  }
+
   /// Nouveau nom de boutique : le lien du menu suit, avec un chiffre s'il est déjà pris
   /// (« chez-afi-2 »). Si le nom ne donne pas de lien valable, le lien ne change pas.
   Future<void> renommerBoutique(String nom) async {
@@ -426,6 +459,7 @@ class Connexion extends ChangeNotifier with WidgetsBindingObserver {
     await _memoriserBoutique(null);
     await BaseLocale.instance.toutEffacer();
     await Photos.instance.toutEffacer();
+    await Notifications.instance.toutEffacer();
     await _prefs.remove('pin_oublie');
     await _prefs.remove('abonnement');
     _pinDefini = false;

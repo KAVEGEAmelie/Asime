@@ -49,6 +49,9 @@ class Synchro extends ChangeNotifier {
   StreamSubscription? _reseau;
   bool _aRefaire = false;
 
+  /// Appelé après chaque synchronisation réussie (vérification des paniers du menu).
+  Future<void> Function()? apresSynchro;
+
   /// À appeler une fois connectée : synchronise maintenant et au retour du réseau.
   void demarrer() {
     _reseau ??= Connectivity().onConnectivityChanged.listen(_reseauChange);
@@ -88,6 +91,7 @@ class Synchro extends ChangeNotifier {
         }
       } while (_aRefaire);
       await Photos.instance.envoyer();
+      await apresSynchro?.call();
     } catch (e) {
       // Pas de réseau ou serveur indisponible : on réessaiera plus tard.
       debugPrint('Synchro interrompue : $e');

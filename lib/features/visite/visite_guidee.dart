@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/theme.dart';
+import '../notifications/notifications.dart';
 
 /// Éléments mis en lumière pendant la visite guidée.
 abstract final class CiblesVisite {
@@ -65,7 +66,10 @@ const _cleVue = 'visite_vue';
 /// À la toute première ouverture de l'appli.
 Future<void> visiteSiPremiereFois(BuildContext context) async {
   final prefs = await SharedPreferences.getInstance();
-  if (prefs.getBool(_cleVue) == true) return;
+  if (prefs.getBool(_cleVue) == true) {
+    await Notifications.instance.demanderAutorisation();
+    return;
+  }
   // Laisse l'Accueil se dessiner avant de mesurer les éléments.
   await Future<void>.delayed(const Duration(milliseconds: 700));
   if (context.mounted) await lancerVisite(context);
@@ -75,7 +79,10 @@ Future<void> visiteSiPremiereFois(BuildContext context) async {
 Future<void> lancerVisite(BuildContext context) async {
   final overlay = Overlay.of(context, rootOverlay: true);
   late final OverlayEntry entree;
-  entree = OverlayEntry(builder: (_) => _Visite(etapes: _etapes, onFin: entree.remove));
+  entree = OverlayEntry(builder: (_) => _Visite(etapes: _etapes, onFin: () {
+    entree.remove();
+    Notifications.instance.demanderAutorisation();
+  }));
   overlay.insert(entree);
   (await SharedPreferences.getInstance()).setBool(_cleVue, true);
 }

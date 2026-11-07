@@ -1,0 +1,250 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import '../../data/calculs.dart';
+import '../../data/donnees.dart';
+import '../../shared/format.dart';
+import '../commandes/import_menu.dart';
+import '../connexion/connexion.dart';
+
+// ---------- Contenus et dates (fonctions pures, testées) ----------
+
+/// « Aujourd'hui : 37 500 F · 4 commandes à encaisser » (cahier §10.3).
+String texteResumeDuSoir(int caisse, int aEncaisser) {
+  final fin = switch (aEncaisser) {
+    0 => 'tout est encaissé',
+    1 => '1 commande à encaisser',
+    _ => '$aEncaisser commandes à encaisser',
+  };
+  return 'Aujourd\'hui : ${fcfa(caisse)} · $fin';
+}
+
+/// « 3 clientes te doivent depuis plus de 7 jours ».
+String texteDettesAnciennes(int clientes) => clientes == 1
+    ? '1 cliente te doit depuis plus de 7 jours'
+    : '$clientes clientes te doivent depuis plus de 7 jours';
+
+/// Prochain 20h00, heure de Lomé (UTC).
+DateTime prochainSoir(DateTime maintenant) {
+  final soir = DateTime.utc(maintenant.year, maintenant.month, maintenant.day, 20);
+  return soir.isAfter(maintenant) ? soir : soir.add(const Duration(days: 1));
+}
+
+/// Prochain lundi à 9h00, heure de Lomé (UTC).
+DateTime prochainLundi(DateTime maintenant) {
+  var jour = DateTime.utc(maintenant.year, maintenant.month, maintenant.day, 9);
+  while (jour.weekday != DateTime.monday || !jour.isAfter(maintenant)) {
+    jour = jour.add(const Duration(days: 1));
+  }
+  return jour;
+}
+
+/// Nombre de clientes dont la dette aura plus de 7 jours à la date donnée.
+int dettesAnciennesAu(Instantane d, DateTime date) {
+  final comptes = Comptes(commandes: d.commandes, paiements: d.paiements, maintenant: date);
+  return d.clientes.where((c) => comptes.detteAncienne(c.id)).length;
+}
+
+// ---------- Notifications du téléphone ----------
+
+/// Cahier §10.3. Les notifications sont programmées sur le téléphone, à partir des données
+/// locales : elles s'affichent même sans internet, et sont reprogrammées à chaque changement.
+/// « Commande reçue du menu » est vérifiée quand l'appli est ouverte (une alerte appli
+/// fermée demanderait un service d'envoi comme Firebase).
+class Notifications with WidgetsBindingObserver {
+  Notifications._();
+  static final instance = Notifications._();
+
+  static const cleCommandes = 'notif_commandes';
+  static const cleResume = 'notif_resume';
+  static const cleDettes = 'notif_dettes';
+
+  static const _idResume = 1, _idDettes = 2, _idFinBientot = 3, _idFinJour = 4, _idPanier = 100;
+
+  /// Paniers du menu en attente d'import : compteur du bouton et de la cloche.
+  final paniers = ValueNotifier<int>(0);
+
+  final _plugin = FlutterLocalNotificationsPlugin();
+  late SharedPreferences _prefs;
+  bool _pret = false;
+  Timer? _attente;
+
+  static const _details = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'asime_rappels',
+      'Rappels Asime',
+      channelDescription: 'Commandes reçues, résumé du soir, dettes anciennes, abonnement',
+      importance: Importance.defaultImportance,
+      icon: 'ic_notification',
+      color: Color(0xFFA3195B),
+    ),
+    iOS: DarwinNotificationDetails(),
+  );
+
+  Future<void> demarrer() async {
+    try {
+      _prefs = await SharedPreferences.getInstance();
+      await _plugin.initialize(
+        settings: const InitializationSettings(
+          android: AndroidInitializationSettings('ic_notification'),
+          iOS: DarwinInitializationSettings(
+            requestAlertPermission: false,
+            requestBadgePermission: false,
+            requestSoundPermission: false,
+          ),
+        ),
+      );
+      _pret = true;
+    } catch (e) {
+      debugPrint('Notifications indisponibles : $e');
+      return;
+    }
+    WidgetsBinding.instance.addObserver(this);
+    Donnees.instance.addListener(_donneesChangees);
+    _donneesChangees();
+    Timer.periodic(const Duration(minutes: 3), (_) => verifierPaniers());
+    unawaited(verifierPaniers());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(verifierPaniers());
+  }
+
+  /// Demande l'autorisation une seule fois, après la visite guidée.
+  Future<void> demanderAutorisation() async {
+    if (!_pret || _prefs.getBool('notif_demandee') == true) return;
+    await _prefs.setBool('notif_demandee', true);
+    try {
+      await _plugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
+      await _plugin
+          .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
+          ?.requestPermissions(alert: true, badge: true, sound: true);
+    } catch (e) {
+      debugPrint('Autorisation des notifications : $e');
+    }
+    await planifier();
+  }
+
+  bool active(String cle) => !_pret || (_prefs.getBool(cle) ?? true);
+
+  Future<void> changer(String cle, bool valeur) async {
+    if (!_pret) return;
+    await _prefs.setBool(cle, valeur);
+    await planifier();
+  }
+
+  /// Les données changent souvent d'un coup (synchronisation) : on regroupe.
+  void _donneesChangees() {
+    _attente?.cancel();
+    _attente = Timer(const Duration(seconds: 3), planifier);
+  }
+
+  Future<void> _programmer(int id, DateTime quand, String titre, String texte) => _plugin.zonedSchedule(
+        id: id,
+        scheduledDate: tz.TZDateTime.utc(quand.year, quand.month, quand.day, quand.hour),
+        title: titre,
+        body: texte,
+        notificationDetails: _details,
+        // Pas d'alarme exacte : Android l'envoie à quelques minutes près, sans autorisation spéciale.
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+
+  /// Reprogramme le résumé du soir, les dettes du lundi et la fin d'abonnement.
+  Future<void> planifier() async {
+    if (!_pret || Connexion.instance.boutique == null || !Donnees.instance.charge) return;
+    final n = DateTime.now().toUtc();
+    final d = Donnees.instance.actuel;
+    final comptes = d.comptes;
+    try {
+      for (final id in [_idResume, _idDettes, _idFinBientot, _idFinJour]) {
+        await _plugin.cancel(id: id);
+      }
+
+      if (active(cleResume) && d.commandes.isNotEmpty) {
+        final soir = prochainSoir(n);
+        final aujourdhui = soir.day == n.day;
+        await _programmer(
+          _idResume,
+          soir,
+          'Ta journée sur Asime',
+          aujourdhui
+              ? texteResumeDuSoir(comptes.caisse(n), comptes.aEncaisser(n).length)
+              : 'Ouvre Asime pour voir ta caisse du jour.',
+        );
+      }
+
+      if (active(cleDettes)) {
+        final lundi = prochainLundi(n);
+        final nombre = dettesAnciennesAu(d, lundi);
+        if (nombre > 0) await _programmer(_idDettes, lundi, 'À relancer', texteDettesAnciennes(nombre));
+      }
+
+      // Fin d'abonnement : toujours activée (cahier §10.3).
+      final fin = Connexion.instance.abonnementConnu.fin?.toUtc();
+      if (fin != null) {
+        final jour = DateTime.utc(fin.year, fin.month, fin.day, 9);
+        final avant = jour.subtract(const Duration(days: 3));
+        if (avant.isAfter(n)) {
+          await _programmer(_idFinBientot, avant, 'Ton abonnement', 'Ton offre se termine dans 3 jours.');
+        }
+        if (jour.isAfter(n)) {
+          await _programmer(_idFinJour, jour, 'Ton abonnement', 'Ton offre se termine aujourd\'hui.');
+        }
+      }
+    } catch (e) {
+      debugPrint('Notifications non programmées : $e');
+    }
+  }
+
+  /// Compte les paniers à importer et signale les nouveaux. Sans réseau, rien ne change.
+  Future<void> verifierPaniers() async {
+    if (!_pret || Connexion.instance.boutique == null) return;
+    final List<PanierMenu> liste;
+    try {
+      liste = await paniersAImporter();
+    } catch (e) {
+      debugPrint('Paniers non vérifiés : $e');
+      return;
+    }
+    paniers.value = liste.length;
+
+    // Premier passage : les paniers déjà là ne sont pas « nouveaux ».
+    final premiereFois = !_prefs.containsKey('paniers_vus');
+    final vus = {...?_prefs.getStringList('paniers_vus')};
+    final nouveaux = [for (final p in liste) if (!vus.contains(p.id)) p];
+    if (nouveaux.isEmpty && !premiereFois) return;
+    await _prefs.setStringList('paniers_vus', [for (final p in liste) p.id]);
+    if (premiereFois || !active(cleCommandes)) return;
+    try {
+      for (final p in nouveaux) {
+        await _plugin.show(
+          id: _idPanier + p.numero.hashCode.abs() % 100000,
+          title: 'Nouvelle commande',
+          body: 'Nouvelle commande de ${p.prenom} · ${fcfa(p.total)}',
+          notificationDetails: _details,
+        );
+      }
+    } catch (e) {
+      debugPrint('Notification de commande : $e');
+    }
+  }
+
+  /// À la déconnexion : plus aucun rappel pour cette boutique.
+  Future<void> toutEffacer() async {
+    paniers.value = 0;
+    if (!_pret) return;
+    try {
+      await _plugin.cancelAll();
+    } catch (e) {
+      debugPrint('Notifications non annulées : $e');
+    }
+    await _prefs.remove('paniers_vus');
+  }
+}

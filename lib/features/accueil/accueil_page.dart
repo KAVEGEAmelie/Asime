@@ -17,6 +17,8 @@ import '../clientes/clientes_page.dart';
 import '../clientes/encaisser.dart';
 import '../commandes/commande_detail_page.dart';
 import '../connexion/connexion.dart';
+import '../commandes/import_menu.dart';
+import '../notifications/notifications.dart';
 import '../profil/logo_boutique.dart';
 import '../visite/visite_guidee.dart';
 import '../profil/profil_page.dart';
@@ -100,25 +102,7 @@ class _EnTete extends StatelessWidget {
             ],
           ),
         ),
-        IconButton(
-          onPressed: () => showModalBottomSheet(
-            context: context,
-            useRootNavigator: true,
-            backgroundColor: AppColors.creme,
-            showDragHandle: true,
-            builder: (_) => const SizedBox(
-              height: 200,
-              child: EtatVide(icone: Icons.notifications_none_rounded, texte: 'Aucune notification pour l\'instant'),
-            ),
-          ),
-          tooltip: 'Notifications',
-          style: IconButton.styleFrom(
-            backgroundColor: AppColors.blanc,
-            fixedSize: const Size(52, 52),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          ),
-          icon: const Icon(Icons.notifications_none_rounded, color: AppColors.encre),
-        ),
+        const _Cloche(),
       ],
     );
   }
@@ -408,6 +392,122 @@ class _Action extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Cloche de l'Accueil (cahier §5.1) : ce qui demande une action, avec un point orange s'il y en a.
+class _Cloche extends StatelessWidget {
+  const _Cloche();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([Donnees.instance, Notifications.instance.paniers]),
+      builder: (context, _) {
+        final elements = _elements(context);
+        return Stack(
+          children: [
+            IconButton(
+              onPressed: () => _ouvrir(context),
+              tooltip: elements.isEmpty ? 'Notifications' : 'Notifications : ${elements.length}',
+              style: IconButton.styleFrom(
+                backgroundColor: AppColors.blanc,
+                fixedSize: const Size(52, 52),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              ),
+              icon: const Icon(Icons.notifications_none_rounded, color: AppColors.encre),
+            ),
+            if (elements.isNotEmpty)
+              const Positioned(
+                right: 15,
+                top: 13,
+                child: IgnorePointer(
+                  child: SizedBox.square(
+                    dimension: 10,
+                    child: DecoratedBox(decoration: BoxDecoration(color: AppColors.mangue, shape: BoxShape.circle)),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// (icône, texte, action) de chaque élément à signaler.
+  List<(IconData, String, void Function(BuildContext))> _elements(BuildContext context) {
+    final paniers = Notifications.instance.paniers.value;
+    final comptes = Donnees.instance.actuel.comptes;
+    final anciennes = Donnees.instance.actuel.clientes.where((c) => comptes.detteAncienne(c.id)).length;
+    final fin = Connexion.instance.abonnementConnu.fin;
+    final finProche = fin != null && fin.difference(DateTime.now()).inDays < 3;
+    return [
+      if (paniers > 0)
+        (
+          Icons.shopping_basket_outlined,
+          paniers == 1 ? '1 commande du menu à importer' : '$paniers commandes du menu à importer',
+          ouvrirImportMenu,
+        ),
+      if (anciennes > 0)
+        (
+          Icons.campaign_outlined,
+          texteDettesAnciennes(anciennes),
+          (c) {
+            ClientesPage.filtreDemande.value = FiltreClientes.meDoivent;
+            c.go('/clientes');
+          },
+        ),
+      if (finProche) (Icons.workspace_premium_outlined, 'Ton offre se termine le ${dateCourte(fin)}', ouvrirProfil),
+    ];
+  }
+
+  void _ouvrir(BuildContext context) {
+    final elements = _elements(context);
+    showModalBottomSheet(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: AppColors.creme,
+      showDragHandle: true,
+      builder: (feuille) => SafeArea(
+        child: elements.isEmpty
+            ? const SizedBox(
+                height: 200,
+                child: EtatVide(icone: Icons.notifications_none_rounded, texte: 'Aucune notification pour l\'instant'),
+              )
+            : SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(8, 0, 8, 12),
+                      child: Text('Notifications', style: AppText.section),
+                    ),
+                    for (final (icone, texte, action) in elements)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Material(
+                          color: AppColors.blanc,
+                          borderRadius: BorderRadius.circular(18),
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
+                            leading: Icon(icone, color: AppColors.bissap),
+                            title: Text(texte, style: AppText.fort),
+                            trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.grisClair),
+                            onTap: () {
+                              Navigator.pop(feuille);
+                              action(context);
+                            },
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
       ),
     );
   }

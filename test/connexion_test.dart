@@ -1,5 +1,6 @@
 import 'package:asime/shared/format.dart';
 import 'package:asime/shared/widgets/champ_telephone.dart';
+import 'package:asime/features/connexion/connexion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -32,5 +33,11 @@ void main() {
       final t = SaisieTelephone.depuis('+22890000000');
       expect((t.indicatif.text, t.numero.text), ('+228', '90000000'));
     });
+  });
+
+  test('message clair quand il n\'y a pas de réseau', () {
+    const pasDeReseau = 'Pas de connexion internet. Réessaie quand tu as du réseau.';
+    expect(messageErreur(Exception('ClientException with SocketException: Failed host lookup')), pasDeReseau);
+    expect(messageErreur(const ErreurConnexion('Code incorrect.')), 'Code incorrect.');
   });
 }
