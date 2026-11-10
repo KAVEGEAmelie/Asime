@@ -4,6 +4,7 @@ import '../../app/theme.dart';
 import '../../data/base_locale.dart';
 import '../../data/donnees.dart';
 import '../connexion/connexion.dart';
+import 'passer_pro.dart';
 
 /// Limites de l'offre Gratuite (cahier §10.4 et §11) : 15 produits, 30 commandes par mois.
 /// Consulter et encaisser restent toujours possibles.
@@ -93,9 +94,7 @@ abstract final class Limites {
                     style: FilledButton.styleFrom(backgroundColor: AppColors.mangue, foregroundColor: AppColors.encre),
                     onPressed: () {
                       Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Le paiement par Mixx et Moov arrive bientôt.')),
-                      );
+                      ouvrirPasserPro(context);
                     },
                     child: const Text('Passer à Pro'),
                   ),

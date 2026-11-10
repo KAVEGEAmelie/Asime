@@ -10,6 +10,7 @@ import '../../data/photos.dart';
 import '../../shared/format.dart';
 import '../../shared/widgets/elements.dart';
 import '../catalogue/choisir_photo.dart';
+import '../abonnement/passer_pro.dart';
 import '../connexion/connexion.dart';
 import '../notifications/notifications.dart';
 import '../visite/visite_guidee.dart';
@@ -36,7 +37,7 @@ class ProfilPage extends StatefulWidget {
 }
 
 class _ProfilPageState extends State<ProfilPage> {
-  late final _abonnement = Connexion.instance.abonnement();
+  late var _abonnement = Connexion.instance.abonnement();
   late final _biometrieDisponible = Connexion.instance.biometrieDisponible();
   bool _logoEnCours = false;
 
@@ -323,6 +324,8 @@ class _ProfilPageState extends State<ProfilPage> {
               const _Titre('Mon compte et sécurité'),
               FutureBuilder(
                 future: _abonnement,
+                // L'offre connue s'affiche tout de suite ; internet la met à jour ensuite.
+                initialData: Connexion.instance.abonnementConnu,
                 builder: (context, abonnement) => _Carte([
                   _Ligne(
                     icone: Icons.person_outline_rounded,
@@ -398,6 +401,8 @@ class _ProfilPageState extends State<ProfilPage> {
               const _Titre('Abonnement'),
               FutureBuilder(
                 future: _abonnement,
+                // L'offre connue s'affiche tout de suite ; internet la met à jour ensuite.
+                initialData: Connexion.instance.abonnementConnu,
                 builder: (context, abonnement) {
                   final a = abonnement.data;
                   return _Carte([
@@ -438,8 +443,22 @@ class _ProfilPageState extends State<ProfilPage> {
                                       backgroundColor: AppColors.mangue,
                                       foregroundColor: AppColors.encre,
                                     ),
-                                    onPressed: () => _message('Le paiement par Mixx et Moov arrive bientôt.'),
+                                    onPressed: () async {
+                                      await ouvrirPasserPro(context);
+                                      // Offre peut-être changée : on relit l'abonnement.
+                                      if (mounted) setState(() => _abonnement = Connexion.instance.abonnement());
+                                    },
                                     child: Text(a.offre == 'pro' ? 'Renouveler' : 'Passer à Pro'),
+                                  ),
+                                ),
+                                Center(
+                                  child: TextButton(
+                                    onPressed: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(builder: (_) => const HistoriquePaiementsPage()),
+                                    ),
+                                    child: Text('Historique des paiements',
+                                        style: AppText.bouton.copyWith(color: AppColors.bissap)),
                                   ),
                                 ),
                               ],

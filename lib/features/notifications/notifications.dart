@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../data/calculs.dart';
 import '../../data/donnees.dart';
+import '../../data/synchro.dart';
 import '../../shared/format.dart';
 import '../commandes/import_menu.dart';
 import '../connexion/connexion.dart';
@@ -106,13 +108,15 @@ class Notifications with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     Donnees.instance.addListener(_donneesChangees);
     _donneesChangees();
-    Timer.periodic(const Duration(minutes: 3), (_) => verifierPaniers());
+    // Les commandes du menu sont créées par le serveur : appli ouverte, on les ramène
+    // toutes les 2 minutes (la synchronisation vérifie ensuite les nouvelles commandes).
+    Timer.periodic(const Duration(minutes: 2), (_) => Synchro.instance.synchroniser());
     unawaited(verifierPaniers());
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(verifierPaniers());
+    if (state == AppLifecycleState.resumed) unawaited(Synchro.instance.synchroniser());
   }
 
   /// Demande l'autorisation une seule fois, après la visite guidée.
@@ -203,17 +207,26 @@ class Notifications with WidgetsBindingObserver {
     }
   }
 
-  /// Compte les paniers à importer et signale les nouveaux. Sans réseau, rien ne change.
+  /// Signale les commandes reçues du menu depuis la dernière vérification, et compte
+  /// les anciens paniers restés à importer. Sans réseau, rien ne change.
   Future<void> verifierPaniers() async {
     if (!_pret || Connexion.instance.boutique == null) return;
     final List<PanierMenu> liste;
     try {
-      liste = await paniersAImporter();
+      // Depuis supabase/008, chaque panier devient aussitôt une commande : on regarde les récents.
+      final depuis = DateTime.now().toUtc().subtract(const Duration(days: 2)).toIso8601String();
+      final lignes = await Supabase.instance.client
+          .from('paniers_menu')
+          .select()
+          .gte('created_at', depuis)
+          .order('created_at', ascending: false)
+          .limit(50);
+      liste = [for (final l in lignes) PanierMenu.depuis(l)];
+      paniers.value = (await paniersAImporter()).length;
     } catch (e) {
       debugPrint('Paniers non vérifiés : $e');
       return;
     }
-    paniers.value = liste.length;
 
     // Premier passage : les paniers déjà là ne sont pas « nouveaux ».
     final premiereFois = !_prefs.containsKey('paniers_vus');

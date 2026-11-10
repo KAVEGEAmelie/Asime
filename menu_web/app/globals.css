@@ -109,10 +109,10 @@ a { color: var(--bissap); }
 .recap .ligne { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
 .recap .total { border-top: 1px solid var(--ligne); margin-top: 6px; padding-top: 8px; font-weight: 800; }
 label { display: block; font-weight: 700; margin: 12px 0 6px; }
-input[type="text"], textarea {
+input[type="text"], input[type="tel"], textarea {
   width: 100%; border: 1px solid var(--ligne); background: #fff; border-radius: 14px; padding: 12px 14px; outline: none;
 }
-input[type="text"]:focus, textarea:focus { border-color: var(--bissap); }
+input[type="text"]:focus, input[type="tel"]:focus, textarea:focus { border-color: var(--bissap); }
 .choix { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .choix button { padding: 12px; border-radius: 14px; background: #fff; border: 1px solid var(--ligne); font-weight: 700; }
 .choix button[aria-pressed="true"] { background: var(--bissap); color: #fff; border-color: var(--bissap); }

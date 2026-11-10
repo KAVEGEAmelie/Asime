@@ -25,7 +25,7 @@ test("montants avec espace insécable", () => {
 });
 
 test("message WhatsApp d'une livraison (cahier §9.2)", () => {
-  const m = messageWhatsApp("Les Crêpes d'Afi", lignes, { prenom: " Kossiwa ", remise: "livraison", adresse: "Tokoin", note: "", position: null }, "A7K2");
+  const m = messageWhatsApp("Les Crêpes d'Afi", lignes, { prenom: " Kossiwa ", remise: "livraison", adresse: "Tokoin", note: "", position: null, telephone: "" }, "A7K2");
   assert.equal(
     m,
     [
@@ -40,7 +40,7 @@ test("message WhatsApp d'une livraison (cahier §9.2)", () => {
 });
 
 test("retrait avec note", () => {
-  const m = messageWhatsApp("Afi", lignes, { prenom: "Ama", remise: "retrait", adresse: "", note: "sans sucre", position: null }, "B3XM");
+  const m = messageWhatsApp("Afi", lignes, { prenom: "Ama", remise: "retrait", adresse: "", note: "sans sucre", position: null, telephone: "" }, "B3XM");
   assert.match(m, /Je passe la récupérer — Ama\nNote : sans sucre\nCommande n° B3XM$/);
 });
 
@@ -55,7 +55,7 @@ test("erreurs du serveur en mots simples", () => {
 
 test("livraison avec position GPS", () => {
   const position = { lat: 6.137778, lng: 1.212222 };
-  const f = { prenom: "Afi", remise: "livraison" as const, adresse: "", note: "", position };
+  const f = { prenom: "Afi", remise: "livraison" as const, adresse: "", note: "", position, telephone: "" };
   assert.ok(livraisonComplete(f));
   assert.ok(!livraisonComplete({ ...f, position: null }));
   assert.equal(adresseEnvoyee(f), "Position GPS · https://maps.google.com/?q=6.137778,1.212222");

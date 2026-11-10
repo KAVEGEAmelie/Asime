@@ -1,6 +1,7 @@
 import 'package:asime/data/base_locale.dart';
 import 'package:asime/data/calculs.dart';
 import 'package:asime/features/abonnement/limites.dart';
+import 'package:asime/features/abonnement/passer_pro.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _maintenant = DateTime.utc(2026, 10, 28, 15);
@@ -124,5 +125,12 @@ void main() {
       _commande(1000, statut: 'annulee'),
     ];
     expect(Limites.commandesDuMois(commandes, _maintenant), 2);
+  });
+
+  test('offre Pro : économie sur 3 et 12 mois', () {
+    const tarifs = [(dureeMois: 1, montant: 1500), (dureeMois: 3, montant: 4000), (dureeMois: 12, montant: 15000)];
+    expect(economie(tarifs[0], tarifs), 0);
+    expect(economie(tarifs[1], tarifs), 500);
+    expect(economie(tarifs[2], tarifs), 3000);
   });
 }

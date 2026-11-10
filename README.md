@@ -23,7 +23,7 @@ Place-les dans `assets/fonts/` (noms exacts ci-dessus).
 
 1. Crée un projet sur supabase.com.
 2. Ouvre **SQL Editor**, colle `supabase/schema.sql`, clique **Run**.
-   Fais de même avec `supabase/002_conformite_cahier.sql`, puis `supabase/003_activite_autre.sql`, puis `supabase/004_photos.sql` (stockage des photos et suppression du compte), puis `supabase/005_avis.sql` (avis des vendeuses), puis `supabase/006_menu_prive.sql` (menu lisible boutique par boutique, anciens liens).
+   Fais de même avec `supabase/002_conformite_cahier.sql`, puis `supabase/003_activite_autre.sql`, puis `supabase/004_photos.sql` (stockage des photos et suppression du compte), puis `supabase/005_avis.sql` (avis des vendeuses), puis `supabase/006_menu_prive.sql` (menu lisible boutique par boutique, anciens liens), `supabase/007_abonnement_pro.sql` (paiement Pro FedaPay) et `supabase/008_commandes_menu.sql` (commandes du menu créées automatiquement).
 3. Récupère l'URL du projet et la clé `anon` dans **Project Settings > API**.
 
 ## 4. Lancer l'appli

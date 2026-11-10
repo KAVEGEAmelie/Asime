@@ -415,7 +415,9 @@ class Connexion extends ChangeNotifier with WidgetsBindingObserver {
           .gte('fin', maintenant)
           .order('fin', ascending: false)
           .limit(1)
-          .maybeSingle();
+          .maybeSingle()
+          // Réseau lent ou coupé : on garde l'offre connue plutôt que d'attendre sans fin.
+          .timeout(const Duration(seconds: 10));
       await _prefs.setString('abonnement', jsonEncode(ligne ?? {'offre': 'gratuit'}));
     } catch (e) {
       debugPrint('Abonnement non lu : $e');

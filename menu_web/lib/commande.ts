@@ -20,6 +20,8 @@ export type Finalisation = {
   note: string;
   /** Position GPS de la cliente pour la livraison (facultative). */
   position: Position | null;
+  /** Numéro WhatsApp de la cliente (facultatif) : la vendeuse la retrouve dans ses clientes. */
+  telephone: string;
 };
 
 /** Lien Google Maps vers la position (s'ouvre aussi dans les autres cartes). */

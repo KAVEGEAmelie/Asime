@@ -54,3 +54,4 @@ app.*.map.json
 *.sqlite
 *.sqlite-*
 android/.kotlin/
+supabase/.temp/

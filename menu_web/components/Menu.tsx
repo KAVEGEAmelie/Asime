@@ -62,6 +62,14 @@ function abonner(f: () => void) {
   };
 }
 
+function lireTelephone(): string {
+  try {
+    return localStorage.getItem("asime-telephone") ?? "";
+  } catch {
+    return "";
+  }
+}
+
 function lirePrenom(): string {
   try {
     return localStorage.getItem("asime-prenom") ?? "";
@@ -210,6 +218,7 @@ function Finaliser({
   // Le prénom est retenu pour la prochaine commande (cette fenêtre ne s'ouvre que dans le navigateur).
   const [f, setF] = useState<Finalisation>(() => ({
     prenom: lirePrenom(),
+    telephone: lireTelephone(),
     remise: "retrait",
     adresse: "",
     note: "",
@@ -240,26 +249,33 @@ function Finaliser({
     setErreur(null);
     try {
       // Le serveur relit les prix, vérifie la disponibilité et donne le numéro court (A7K2).
-      const reponse = await fetch(`${SUPABASE_URL}/rest/v1/rpc/envoyer_panier`, {
-        method: "POST",
-        headers: {
-          apikey: SUPABASE_CLE,
-          Authorization: `Bearer ${SUPABASE_CLE}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          p_slug: boutique.slug,
-          p_prenom: f.prenom.trim(),
-          p_remise: f.remise,
-          p_adresse: adresseEnvoyee(f),
-          p_note: f.note.trim() || null,
-          p_articles: lignes.map((l) => ({ produit_id: l.id, quantite: l.quantite })),
-        }),
-      });
+      const champs: Record<string, unknown> = {
+        p_slug: boutique.slug,
+        p_prenom: f.prenom.trim(),
+        p_remise: f.remise,
+        p_adresse: adresseEnvoyee(f),
+        p_note: f.note.trim() || null,
+        p_articles: lignes.map((l) => ({ produit_id: l.id, quantite: l.quantite })),
+      };
+      const envoyerPanier = (corps: Record<string, unknown>) =>
+        fetch(`${SUPABASE_URL}/rest/v1/rpc/envoyer_panier`, {
+          method: "POST",
+          headers: {
+            apikey: SUPABASE_CLE,
+            Authorization: `Bearer ${SUPABASE_CLE}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(corps),
+        });
+      const telephone = f.telephone.trim();
+      let reponse = await envoyerPanier(telephone ? { ...champs, p_telephone: telephone } : champs);
+      // Base pas encore à jour (supabase/008 sans le numéro) : la commande passe quand même.
+      if (reponse.status === 404 && telephone) reponse = await envoyerPanier(champs);
       const resultat = await reponse.json();
       if (!reponse.ok) throw new Error(resultat?.message ?? "");
       try {
         localStorage.setItem("asime-prenom", f.prenom.trim());
+        localStorage.setItem("asime-telephone", f.telephone.trim());
       } catch {}
       onEnvoyee();
       window.location.href = lienWhatsApp(boutique.whatsapp, messageWhatsApp(boutique.nom, lignes, f, resultat as string));
@@ -297,6 +313,19 @@ function Finaliser({
           value={f.prenom}
           onChange={(e) => setF({ ...f, prenom: e.target.value })}
         />
+
+        <label htmlFor="telephone">Ton numéro WhatsApp (facultatif)</label>
+        <input
+          id="telephone"
+          type="tel"
+          inputMode="tel"
+          maxLength={20}
+          autoComplete="tel"
+          placeholder="Ex. 90 12 34 56"
+          value={f.telephone}
+          onChange={(e) => setF({ ...f, telephone: e.target.value })}
+        />
+        <p className="aide">Pour que la vendeuse te reconnaisse et te réponde facilement.</p>
 
         <label>Retrait ou livraison</label>
         <div className="choix">
