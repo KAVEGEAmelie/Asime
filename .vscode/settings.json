@@ -1,0 +1,6 @@
+{
+  // Les fonctions Supabase tournent avec Deno (Deno.env, imports « npm: ») :
+  // l'extension Deno les vérifie correctement, le reste du projet garde TypeScript normal.
+  "deno.enablePaths": ["supabase/functions"],
+  "deno.lint": true
+}

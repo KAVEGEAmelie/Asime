@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Couleurs de la charte Asime (référence : docs/Asi — maquettes.pdf).
 class AppColors {

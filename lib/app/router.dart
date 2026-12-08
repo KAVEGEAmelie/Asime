@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/accueil/accueil_page.dart';
@@ -6,15 +6,14 @@ import '../features/catalogue/catalogue_page.dart';
 import '../features/clientes/clientes_page.dart';
 import '../features/commandes/commandes_page.dart';
 import '../features/connexion/bienvenue_page.dart';
-import '../features/connexion/code_page.dart';
 import '../features/connexion/connexion.dart';
 import '../features/connexion/creer_boutique_page.dart';
-import '../features/connexion/numero_page.dart';
+import '../features/connexion/connexion_page.dart';
 import '../features/connexion/pin_page.dart';
 import '../shared/widgets/bandeau_reseau.dart';
 import '../shared/widgets/nav_bar.dart';
 
-const _ecransConnexion = ['/bienvenue', '/connexion', '/connexion/code', '/boutique', '/pin'];
+const _ecransConnexion = ['/bienvenue', '/connexion', '/boutique', '/pin'];
 
 /// Écran où était la vendeuse avant le verrouillage, pour l'y ramener.
 String? _retour;
@@ -25,11 +24,7 @@ final appRouter = GoRouter(
   redirect: _redirection,
   routes: [
     GoRoute(path: '/bienvenue', builder: (_, __) => const BienvenuePage()),
-    GoRoute(
-      path: '/connexion',
-      builder: (_, __) => const NumeroPage(),
-      routes: [GoRoute(path: 'code', builder: (_, __) => const CodePage())],
-    ),
+    GoRoute(path: '/connexion', builder: (_, __) => const ConnexionPage()),
     GoRoute(path: '/boutique', builder: (_, __) => const CreerBoutiquePage()),
     GoRoute(path: '/pin', builder: (_, __) => const PinPage()),
     StatefulShellRoute.indexedStack(
@@ -48,11 +43,11 @@ final appRouter = GoRouter(
 String? _redirection(BuildContext context, GoRouterState state) {
   final lieu = state.matchedLocation;
   final autorises = switch (Connexion.instance.etat) {
-    EtatConnexion.bienvenue => ['/bienvenue', '/connexion', '/connexion/code'],
-    EtatConnexion.deconnectee => ['/connexion', '/connexion/code'],
+    EtatConnexion.bienvenue => ['/bienvenue', '/connexion'],
+    EtatConnexion.deconnectee => ['/connexion'],
     EtatConnexion.sansBoutique => ['/boutique'],
     EtatConnexion.pinACreer || EtatConnexion.verrouillee => ['/pin'],
-    EtatConnexion.pinOublie => ['/connexion/code'],
+    EtatConnexion.pinOublie => ['/connexion'],
     EtatConnexion.ouverte => null,
   };
 

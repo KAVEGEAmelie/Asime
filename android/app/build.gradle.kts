@@ -7,10 +7,20 @@ plugins {
 }
 
 // Clé de signature du Play Store : android/key.properties (jamais dans Git).
-// Sans ce fichier, la version finale est signée avec la clé de test.
+// Sans ce fichier, la version finale est signée avec la clé de test (pour essayer
+// sur un téléphone), mais le paquet du Play Store (flutter build appbundle) est refusé.
 val proprietesCle = Properties().apply {
     val fichier = rootProject.file("key.properties")
     if (fichier.exists()) fichier.inputStream().use { load(it) }
+}
+
+if (!proprietesCle.containsKey("storeFile") &&
+    gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) && it.contains("release", ignoreCase = true) }
+) {
+    throw GradleException(
+        "android/key.properties manque : le paquet du Play Store ne peut pas être signé avec la clé de test. " +
+            "Voir README, section « Publier »."
+    )
 }
 
 android {

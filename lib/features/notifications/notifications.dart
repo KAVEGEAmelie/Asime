@@ -6,12 +6,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../app/router.dart';
 import '../../data/calculs.dart';
 import '../../data/donnees.dart';
 import '../../data/synchro.dart';
 import '../../shared/format.dart';
 import '../commandes/import_menu.dart';
 import '../connexion/connexion.dart';
+import 'push.dart';
 
 // ---------- Contenus et dates (fonctions pures, testées) ----------
 
@@ -55,8 +57,8 @@ int dettesAnciennesAu(Instantane d, DateTime date) {
 
 /// Cahier §10.3. Les notifications sont programmées sur le téléphone, à partir des données
 /// locales : elles s'affichent même sans internet, et sont reprogrammées à chaque changement.
-/// « Commande reçue du menu » est vérifiée quand l'appli est ouverte (une alerte appli
-/// fermée demanderait un service d'envoi comme Firebase).
+/// « Commande reçue du menu » arrive par Firebase, même appli fermée (push.dart) ;
+/// sans Firebase, elle est vérifiée quand l'appli est ouverte.
 class Notifications with WidgetsBindingObserver {
   Notifications._();
   static final instance = Notifications._();
@@ -87,6 +89,28 @@ class Notifications with WidgetsBindingObserver {
     iOS: DarwinNotificationDetails(),
   );
 
+  /// Canal à part pour les commandes : il sonne, et la vendeuse peut le régler seul.
+  /// Même identifiant dans la fonction serveur notifier-commande et AndroidManifest.xml.
+  static const _canalCommandes = AndroidNotificationChannel(
+    'asime_commandes',
+    'Nouvelles commandes',
+    description: 'Commandes reçues sur ton menu',
+    importance: Importance.high,
+  );
+
+  static const _detailsCommande = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'asime_commandes',
+      'Nouvelles commandes',
+      channelDescription: 'Commandes reçues sur ton menu',
+      importance: Importance.high,
+      priority: Priority.high,
+      icon: 'ic_notification',
+      color: Color(0xFFA3195B),
+    ),
+    iOS: DarwinNotificationDetails(),
+  );
+
   Future<void> demarrer() async {
     try {
       _prefs = await SharedPreferences.getInstance();
@@ -99,7 +123,15 @@ class Notifications with WidgetsBindingObserver {
             requestSoundPermission: false,
           ),
         ),
+        // Toucher une alerte de commande ouvre l'onglet Commandes.
+        onDidReceiveNotificationResponse: (reponse) {
+          if (reponse.payload == 'commandes') appRouter.go('/commandes');
+        },
       );
+      // Créé tout de suite : les alertes Firebase l'utilisent même appli fermée.
+      await _plugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          ?.createNotificationChannel(_canalCommandes);
       _pret = true;
     } catch (e) {
       debugPrint('Notifications indisponibles : $e');
@@ -234,16 +266,33 @@ class Notifications with WidgetsBindingObserver {
     final nouveaux = [for (final p in liste) if (!vus.contains(p.id)) p];
     if (nouveaux.isEmpty && !premiereFois) return;
     await _prefs.setStringList('paniers_vus', [for (final p in liste) p.id]);
-    if (premiereFois || !active(cleCommandes)) return;
+    // Avec Firebase, l'alerte est déjà arrivée (même appli fermée) : pas de doublon.
+    if (premiereFois || !active(cleCommandes) || Push.instance.actif) return;
+    for (final p in nouveaux) {
+      await _montrerCommande('Nouvelle commande', 'Nouvelle commande de ${p.prenom} · ${fcfa(p.total)}', p.id);
+    }
+  }
+
+  /// Alerte Firebase reçue appli ouverte (Android ne l'affiche pas lui-même dans ce cas).
+  Future<void> afficherCommande({required String titre, required String texte, String? panierId}) async {
+    if (!_pret) return;
+    if (panierId != null) {
+      final vus = {...?_prefs.getStringList('paniers_vus'), panierId};
+      await _prefs.setStringList('paniers_vus', vus.toList());
+    }
+    if (!active(cleCommandes)) return;
+    await _montrerCommande(titre, texte, panierId ?? texte);
+  }
+
+  Future<void> _montrerCommande(String titre, String texte, String cle) async {
     try {
-      for (final p in nouveaux) {
-        await _plugin.show(
-          id: _idPanier + p.numero.hashCode.abs() % 100000,
-          title: 'Nouvelle commande',
-          body: 'Nouvelle commande de ${p.prenom} · ${fcfa(p.total)}',
-          notificationDetails: _details,
-        );
-      }
+      await _plugin.show(
+        id: _idPanier + cle.hashCode.abs() % 100000,
+        title: titre,
+        body: texte,
+        notificationDetails: _detailsCommande,
+        payload: 'commandes',
+      );
     } catch (e) {
       debugPrint('Notification de commande : $e');
     }

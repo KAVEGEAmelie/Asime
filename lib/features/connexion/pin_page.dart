@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../../shared/widgets/champ_code.dart';
@@ -85,11 +85,8 @@ class _PinPageState extends State<PinPage> {
   }
 
   Future<void> _codeOublie() async {
-    try {
-      await _session.pinOublie();
-    } catch (e) {
-      // L'écran du code SMS s'ouvre quand même : la vendeuse pourra renvoyer le code.
-    }
+    // Le routeur ouvre l'écran de connexion Google.
+    await _session.pinOublie();
   }
 
   @override

@@ -1,0 +1,39 @@
+# Vérifie l'appli et le menu web à chaque envoi sur GitHub.
+name: Vérifications
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  appli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  menu_web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: menu_web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: menu_web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://exemple.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: cle-factice-pour-la-compilation

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -15,7 +15,6 @@ import '../connexion/connexion.dart';
 import '../notifications/notifications.dart';
 import '../visite/visite_guidee.dart';
 import 'avis_page.dart';
-import 'changer_numero_page.dart';
 import 'changer_pin_page.dart';
 import 'export.dart';
 import 'questions_page.dart';
@@ -158,7 +157,7 @@ class _ProfilPageState extends State<ProfilPage> {
         }
 
         final slug = boutique['slug'] as String;
-        final numeroConnexion = _connexion.numeroConnexion;
+        final compteConnexion = _connexion.compteConnexion;
 
         return Scaffold(
           appBar: AppBar(
@@ -340,12 +339,11 @@ class _ProfilPageState extends State<ProfilPage> {
                         majuscules: TextCapitalization.words,
                         enregistrer: _champ('prenom')),
                   ),
-                  if (numeroConnexion != null)
+                  if (compteConnexion != null)
                     _Ligne(
-                      icone: Icons.sim_card_outlined,
-                      titre: 'Numéro de connexion',
-                      valeur: telephone(numeroConnexion),
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangerNumeroPage())),
+                      icone: Icons.account_circle_outlined,
+                      titre: 'Compte Google de connexion',
+                      valeur: compteConnexion,
                     ),
                   _Ligne(
                     icone: Icons.pin_outlined,

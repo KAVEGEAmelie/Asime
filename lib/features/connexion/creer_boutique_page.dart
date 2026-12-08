@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/liens.dart';
@@ -40,7 +40,7 @@ class _CreerBoutiquePageState extends State<CreerBoutiquePage> {
   final _zones = TextEditingController();
   final _horaires = TextEditingController();
   final _activiteAutre = TextEditingController();
-  late final _whatsapp = SaisieTelephone.depuis(Connexion.instance.telephone);
+  late final _whatsapp = SaisieTelephone();
 
   String? _activite;
   bool _lienModifieALaMain = false;

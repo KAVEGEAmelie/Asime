@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -12,6 +11,7 @@ import 'features/connexion/coffre.dart';
 import 'features/connexion/connexion.dart';
 import 'features/intro/intro_animee.dart';
 import 'features/notifications/notifications.dart';
+import 'features/notifications/push.dart';
 
 /// Les clés ne sont JAMAIS écrites dans le code.
 /// Lancer avec : flutter run --dart-define-from-file=env.json
@@ -62,6 +62,8 @@ Future<void> _preparer() async {
   if (Connexion.instance.boutique != null) Connexion.instance.abonnement();
   Synchro.instance.apresSynchro = Notifications.instance.verifierPaniers;
   await Notifications.instance.demarrer();
+  // Après les notifications : le canal « Nouvelles commandes » doit déjà exister.
+  await Push.instance.demarrer();
 }
 
 /// Affiche l'animation d'ouverture, puis l'appli quand les deux sont prêtes.

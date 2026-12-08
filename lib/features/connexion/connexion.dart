@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -11,17 +12,27 @@ import '../../data/photos.dart';
 import '../../data/synchro.dart';
 import '../../shared/format.dart';
 import '../notifications/notifications.dart';
+import '../notifications/push.dart';
 import 'coffre.dart';
 
 /// Où en est la vendeuse dans le parcours de connexion (cahier §4).
 enum EtatConnexion {
   bienvenue, // 4.1, premier lancement
-  deconnectee, // 4.2 et 4.3
+  deconnectee, // 4.2, connexion avec Google
   sansBoutique, // 4.4
   pinACreer, // 4.5, première fois
-  pinOublie, // retour au code SMS (4.3) avant un nouveau PIN
+  pinOublie, // nouvelle connexion Google (même compte) avant un nouveau PIN
   verrouillee, // 4.5, à l'ouverture
   ouverte,
+}
+
+/// Identifiant « Web » du client OAuth Google (console Google Cloud), le même que dans Supabase.
+/// Lancer avec : flutter run --dart-define-from-file=env.json
+const _googleClientWeb = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
+
+/// La vendeuse a fermé la fenêtre Google : rien à afficher.
+class ConnexionAnnulee implements Exception {
+  const ConnexionAnnulee();
 }
 
 /// Erreur à afficher telle quelle à la vendeuse.
@@ -36,8 +47,9 @@ String messageErreur(Object e) {
     return 'Pas de connexion internet. Réessaie quand tu as du réseau.';
   }
   if (e is AuthException && e.statusCode == '429') return 'Trop de demandes. Réessaie dans quelques minutes.';
-  if (e is AuthException && e.code == 'sms_send_failed') {
-    return 'Le SMS n\'a pas pu être envoyé. Vérifie ton numéro.';
+  if (e is AuthException && e.code == 'provider_disabled') {
+    debugPrint('Connexion Google désactivée dans Supabase : $e');
+    return 'La connexion Google n\'est pas encore activée. Réessaie plus tard.';
   }
   debugPrint('Erreur inattendue : $e');
   return 'Une erreur est survenue. Réessaie.';
@@ -54,10 +66,7 @@ class Connexion extends ChangeNotifier with WidgetsBindingObserver {
   Connexion._();
   static final instance = Connexion._();
 
-  static const maxEssaisCode = 5;
   static const maxEssaisPin = 5;
-  static const maxSmsParHeure = 3;
-  static const dureeBlocageCode = Duration(minutes: 15);
   static const delaiVerrouillage = Duration(minutes: 5);
 
   EtatConnexion etat = EtatConnexion.bienvenue;
@@ -66,13 +75,11 @@ class Connexion extends ChangeNotifier with WidgetsBindingObserver {
   /// en attendant la base locale Drift).
   Map<String, dynamic>? boutique;
 
-  /// Numéro en cours de vérification (écran 4.3).
-  String? telephone;
-
   bool biometrieActive = false;
 
   late SharedPreferences _prefs;
   bool _pinDefini = false;
+  bool _googlePret = false;
   DateTime? _miseEnArrierePlan;
   final _localAuth = LocalAuthentication();
 
@@ -96,7 +103,6 @@ class Connexion extends ChangeNotifier with WidgetsBindingObserver {
     etat = _etatDeBase();
     if (etat == EtatConnexion.ouverte) {
       etat = _prefs.getBool('pin_oublie') == true ? EtatConnexion.pinOublie : EtatConnexion.verrouillee;
-      if (etat == EtatConnexion.pinOublie) telephone = '+${_supabase.auth.currentUser!.phone}';
     }
 
     WidgetsBinding.instance.addObserver(this);
@@ -126,66 +132,51 @@ class Connexion extends ChangeNotifier with WidgetsBindingObserver {
     if (etat == EtatConnexion.bienvenue) _changer(EtatConnexion.deconnectee);
   }
 
-  // ---------- 4.2 / 4.3 Code SMS ----------
+  // ---------- 4.2 Connexion avec le compte Google ----------
 
-  /// Envoie un code à 6 chiffres. 3 envois maximum par heure (cahier §12.4).
-  Future<void> envoyerCode(String numero) async {
-    await _avecLimiteSms(() => _supabase.auth.signInWithOtp(phone: numero));
-    telephone = numero;
-  }
-
-  /// 3 SMS par heure au plus (cahier §12.4), quel que soit le parcours.
-  Future<void> _avecLimiteSms(Future<void> Function() envoi) async {
-    final ilYaUneHeure = DateTime.now().subtract(const Duration(hours: 1));
-    final envois = (_prefs.getStringList('envois_sms') ?? [])
-        .map(DateTime.parse)
-        .where((d) => d.isAfter(ilYaUneHeure))
-        .toList();
-    if (envois.length >= maxSmsParHeure) {
-      final attente = envois.first.add(const Duration(hours: 1)).difference(DateTime.now()).inMinutes + 1;
-      throw ErreurConnexion('Tu as demandé trop de codes. Réessaie dans $attente min.');
+  /// Gratuit et sans SMS : le téléphone Android a déjà un compte Google.
+  /// Après « Code oublié », il faut le même compte qu'avant.
+  Future<void> connecterAvecGoogle() async {
+    if (_googleClientWeb.isEmpty) {
+      throw const ErreurConnexion('Connexion Google pas encore configurée (GOOGLE_WEB_CLIENT_ID manque).');
+    }
+    final google = GoogleSignIn.instance;
+    if (!_googlePret) {
+      await google.initialize(serverClientId: _googleClientWeb);
+      _googlePret = true;
     }
 
-    await envoi();
-
-    envois.add(DateTime.now());
-    await _prefs.setStringList('envois_sms', envois.map((d) => d.toIso8601String()).toList());
-  }
-
-  /// Fin du blocage après 5 codes faux, ou null.
-  DateTime? get codeBloqueJusqua {
-    final fin = DateTime.tryParse(_prefs.getString('code_bloque_jusqua') ?? '');
-    return fin != null && fin.isAfter(DateTime.now()) ? fin : null;
-  }
-
-  Future<void> verifierCode(String code) async {
-    final bloque = codeBloqueJusqua;
-    if (bloque != null) {
-      final minutes = bloque.difference(DateTime.now()).inMinutes + 1;
-      throw ErreurConnexion('Trop d\'erreurs. Réessaie dans $minutes min.');
-    }
-
+    final GoogleSignInAccount compte;
     try {
-      await _supabase.auth.verifyOTP(phone: telephone!, token: code, type: OtpType.sms);
-    } on AuthApiException catch (e) {
-      if (e.statusCode == '429') rethrow;
-      final essais = (_prefs.getInt('essais_code') ?? 0) + 1;
-      if (essais >= maxEssaisCode) {
-        await _prefs.setString('code_bloque_jusqua', DateTime.now().add(dureeBlocageCode).toIso8601String());
-        await _prefs.remove('essais_code');
-        throw const ErreurConnexion('Code incorrect. Trop d\'erreurs : réessaie dans 15 min.');
+      compte = await google.authenticate();
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled || e.code == GoogleSignInExceptionCode.interrupted) {
+        throw const ConnexionAnnulee();
       }
-      await _prefs.setInt('essais_code', essais);
-      throw const ErreurConnexion('Code incorrect');
+      debugPrint('Connexion Google refusée : ${e.code} ${e.description}');
+      throw const ErreurConnexion("La connexion Google n'a pas marché. Réessaie.");
+    }
+    final jeton = compte.authentication.idToken;
+    if (jeton == null) throw const ErreurConnexion("La connexion Google n'a pas marché. Réessaie.");
+
+    if (etat == EtatConnexion.pinOublie) {
+      // Vérifié avant de toucher à la session : avec un autre compte, on ne déconnecte pas
+      // la vendeuse (ses changements non envoyés seraient effacés) et on n'ouvre rien.
+      final attendu = _supabase.auth.currentUser?.email?.toLowerCase();
+      if (attendu != null && compte.email.toLowerCase() != attendu) {
+        await google.signOut();
+        throw ErreurConnexion('Utilise le même compte Google que d\'habitude ($attendu).');
+      }
     }
 
-    await _prefs.remove('essais_code');
-    await _prefs.setBool('bienvenue_vue', true);
+    await _supabase.auth.signInWithIdToken(provider: OAuthProvider.google, idToken: jeton);
+
     if (etat == EtatConnexion.pinOublie) {
       await Coffre.effacerPin();
       await _prefs.remove('pin_oublie');
       _pinDefini = false;
     }
+    await _prefs.setBool('bienvenue_vue', true);
     await _chargerBoutique();
     _changer(_etatDeBase());
     Synchro.instance.synchroniser();
@@ -301,15 +292,12 @@ class Connexion extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// « Code oublié » : un nouveau code SMS, puis un nouveau PIN.
+  /// « Code oublié » : nouvelle connexion Google avec le même compte, puis un nouveau PIN.
   Future<void> pinOublie() async {
     await _prefs.remove('essais_pin');
-    // Gardé même si l'appli est fermée : pas de nouveaux essais sans code SMS.
+    // Gardé même si l'appli est fermée : pas de nouveaux essais sans reconnexion Google.
     await _prefs.setBool('pin_oublie', true);
-    // Supabase enregistre le numéro sans le « + ».
-    telephone = '+${_supabase.auth.currentUser!.phone}';
     _changer(EtatConnexion.pinOublie);
-    await envoyerCode(telephone!);
   }
 
   // ---------- Verrouillage après 5 minutes en arrière-plan ----------
@@ -337,10 +325,10 @@ class Connexion extends ChangeNotifier with WidgetsBindingObserver {
 
   // ---------- 10. Profil ----------
 
-  /// Numéro avec lequel la vendeuse se connecte (Supabase le garde sans le « + »).
-  String? get numeroConnexion {
-    final brut = _supabase.auth.currentUser?.phone;
-    return brut == null || brut.isEmpty ? null : '+$brut';
+  /// Adresse du compte Google avec lequel la vendeuse se connecte.
+  String? get compteConnexion {
+    final email = _supabase.auth.currentUser?.email;
+    return email == null || email.isEmpty ? null : email;
   }
 
   /// Modifie la boutique sur le serveur (réseau nécessaire), puis la garde en cache.
@@ -355,27 +343,6 @@ class Connexion extends ChangeNotifier with WidgetsBindingObserver {
       }
       rethrow;
     }
-  }
-
-  /// Étape 1 du changement de numéro : un code SMS part vers le nouveau numéro.
-  Future<void> demanderChangementNumero(String numero) async {
-    try {
-      await _avecLimiteSms(() => _supabase.auth.updateUser(UserAttributes(phone: numero)));
-    } on AuthException catch (e) {
-      if (e.code == 'phone_exists') throw const ErreurConnexion('Ce numéro a déjà un compte Asime.');
-      rethrow;
-    }
-  }
-
-  /// Étape 2 : le code reçu confirme le nouveau numéro.
-  Future<void> confirmerChangementNumero(String numero, String code) async {
-    try {
-      await _supabase.auth.verifyOTP(type: OtpType.phoneChange, phone: numero, token: code);
-    } on AuthException catch (e) {
-      if (e.statusCode == null) rethrow; // pas de réseau
-      throw const ErreurConnexion('Code incorrect.');
-    }
-    notifyListeners();
   }
 
   /// Nouveau nom de boutique : le lien du menu suit, avec un chiffre s'il est déjà pris
@@ -452,16 +419,27 @@ class Connexion extends ChangeNotifier with WidgetsBindingObserver {
     if (!await Synchro.instance.toutEstEnvoye()) {
       throw const ErreurConnexion('Des changements ne sont pas encore envoyés. Reconnecte-toi à internet puis réessaie.');
     }
+    // Avant la fin de la session : ce téléphone ne doit plus recevoir les commandes de la boutique.
+    await Push.instance.desinscrire();
     await _supabase.auth.signOut();
   }
 
   Future<void> _oublierTout() async {
+    // À la prochaine connexion, Google propose de nouveau le choix du compte.
+    if (_googlePret) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (e) {
+        debugPrint('Déconnexion Google : $e');
+      }
+    }
     await Coffre.effacerPin();
     await Coffre.effacer('biometrie');
     await _memoriserBoutique(null);
     await BaseLocale.instance.toutEffacer();
     await Photos.instance.toutEffacer();
     await Notifications.instance.toutEffacer();
+    await Push.instance.oublierLocalement();
     await _prefs.remove('pin_oublie');
     await _prefs.remove('abonnement');
     _pinDefini = false;
